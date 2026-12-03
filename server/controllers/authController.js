@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
@@ -86,4 +87,61 @@ const getMe = async (req, res) => {
   return res.status(200).json({ user: safeUser(req.user) });
 };
 
-module.exports = { register, login, getMe };
+// POST /api/auth/forgot-password
+// Prototype: no real email is sent. The reset token is returned in the response
+// so the front end can open the Reset Password page directly.
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ message: "Please enter a valid email address." });
+    }
+
+    const message = "If an account exists with this email, password reset instructions have been sent.";
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      return res.status(200).json({ message });
+    }
+
+    const resetToken = crypto.randomBytes(20).toString("hex");
+    user.resetToken = resetToken;
+    user.resetTokenExpires = Date.now() + 15 * 60 * 1000; // valid for 15 minutes
+    await user.save();
+
+    return res.status(200).json({ message, resetToken });
+  } catch (error) {
+    return res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+};
+
+// POST /api/auth/reset-password
+const resetPassword = async (req, res) => {
+  try {
+    const { token, password, confirmPassword } = req.body;
+
+    if (!token || !password || !confirmPassword) {
+      return res.status(400).json({ message: "Please fill in all fields." });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters." });
+    }
+    if (password !== confirmPassword) {
+      return res.status(400).json({ message: "Passwords do not match." });
+    }
+
+    const user = await User.findOne({ resetToken: token, resetTokenExpires: { $gt: Date.now() } });
+    if (!user) {
+      return res.status(400).json({ message: "This reset link is invalid or has expired." });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    user.resetToken = undefined;
+    user.resetTokenExpires = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: "Your password has been reset successfully." });
+  } catch (error) {
+    return res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+};
+module.exports = { register, login, getMe, forgotPassword, resetPassword };
