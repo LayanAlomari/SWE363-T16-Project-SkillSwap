@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/auth/AuthLayout";
 import FormInput from "../../components/auth/FormInput";
 import Checkbox from "../../components/auth/Checkbox";
-import { findUserByEmail } from "../../data/mockUsers";
 import { useApp } from "../../context/AppContext";
 
 export default function Login() {
@@ -14,13 +13,16 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
   // Already logged in (and not in the middle of logging in): go to the right dashboard
   if (currentUser && !success) {
     return <Navigate to={currentUser.role === "admin" ? "/admin" : "/dashboard"} replace />;
   }
 
-  function handleSubmit(e) {
+  // Sends the email and password to the server (POST /api/auth/login through AppContext).
+  // The server checks the password and the account status, and returns the error message if something is wrong.
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -29,22 +31,24 @@ export default function Login() {
       return;
     }
 
-    const user = findUserByEmail(email);
-    if (!user || user.password !== password) {
-      setError("Invalid email or password.");
-      return;
+    setLoading(true);
+    try {
+      const result = await login(email.trim(), password);
+      if (result && result.ok === false) {
+        setError(result.error || result.message || "Invalid email or password.");
+        return;
+      }
+
+      const user = result?.user || result?.data?.user || result;
+      setSuccess("Login successful! Welcome back to Skill Swap.");
+
+      // Admins go to the Admin Dashboard, regular users go to the User Dashboard
+      setTimeout(() => navigate(user?.role === "admin" ? "/admin" : "/dashboard"), 1200);
+    } catch (err) {
+      setError(err.message || "Invalid email or password.");
+    } finally {
+      setLoading(false);
     }
-
-    if (user.status === "Suspended") {
-      setError("Your account has been suspended. Please contact the admin.");
-      return;
-    }
-
-    setSuccess("Login successful! Welcome back to Skill Swap.");
-    login({ ...user, rememberMe });
-
-    // Admins go to the Admin Dashboard, regular users go to the User Dashboard
-    setTimeout(() => navigate(user.role === "admin" ? "/admin" : "/dashboard"), 1200);
   }
 
   return (
@@ -83,9 +87,10 @@ export default function Login() {
         <div className="mt-8 flex w-full max-w-[960px] justify-center sm:justify-end">
           <button
             type="submit"
-            className="w-full rounded-full bg-brand px-12 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark sm:w-auto"
+            disabled={loading}
+            className="w-full rounded-full bg-brand px-12 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
           >
-            LOGIN
+            {loading ? "LOGGING IN..." : "LOGIN"}
           </button>
         </div>
       </form>
