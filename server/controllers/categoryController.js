@@ -13,8 +13,6 @@ const servicesUsing = (name) => ({ category: name, status: { $ne: "Deleted" } })
 
 const isDuplicateKey = (err) => err && err.code === 11000;
 
-// GET /api/categories  (public)
-// All categories, with how many services use each one.
 exports.listCategories = asyncHandler(async (req, res) => {
   const [categories, counts] = await Promise.all([
     Category.find().sort({ createdAt: 1 }),
@@ -72,8 +70,6 @@ exports.updateCategory = asyncHandler(async (req, res) => {
   return send(res, 200, { category, servicesUpdated: result.modifiedCount }, "Category updated.");
 });
 
-// DELETE /api/categories/:id  (admin)
-// Not allowed while a service still uses the category.
 exports.deleteCategory = asyncHandler(async (req, res) => {
   const { id } = matchedData(req, { locations: ["params"] });
 
