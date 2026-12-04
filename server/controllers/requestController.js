@@ -215,6 +215,7 @@ const reportNotDone = action("seeker", [AWAITING], "changed", async (r, session)
 });
 
 module.exports = {
+  completeOverdue,
   listRequests,
   sendRequest,
   acceptRequest,

@@ -23,6 +23,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/users", require("./routes/userRoutes"));
 app.use("/api/services", require("./routes/serviceRoutes"));
 app.use("/api/requests", require("./routes/requestRoutes"));
+app.use("/api/transactions", require("./routes/transactionRoutes"));
 
 app.use((req, res) => {
   res.status(404).json({
