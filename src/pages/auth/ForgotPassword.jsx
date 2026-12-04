@@ -8,25 +8,37 @@ import { useApp } from "../../context/AppContext";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPassword() {
-  const { users } = useApp();
+  const { forgotPassword } = useApp();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [message, setMessage] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
+  // Sends the email to the server (POST /api/auth/forgot-password through AppContext).
+  // For privacy the server gives the same message whether or not the account exists.
+  async function handleSubmit(e) {
     e.preventDefault();
     if (!EMAIL_PATTERN.test(email)) {
       setError("Please enter a valid email address.");
       return;
     }
-    const user = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user) {
-      setError("No account uses this email.");
+
+    setLoading(true);
+    const result = await forgotPassword(email.trim());
+    setLoading(false);
+
+    if (!result.ok) {
+      setError(result.error || "Something went wrong. Please try again.");
       return;
     }
+
     setError("");
-    // No real email in this prototype: we show the "Check Your Email" screen
-    // and a demo link that opens the Reset Password page.
+    setMessage(result.message);
+    // No real email in this prototype: the server returns the reset token,
+    // and the demo link below opens the Reset Password page with it.
+    setResetToken(result.data?.resetToken || "");
     setSent(true);
   }
 
@@ -45,17 +57,19 @@ export default function ForgotPassword() {
               </span>
             </h2>
             <p className="font-semibold text-brand">
-              Password reset instructions have been sent to your email.
+              {message || "Password reset instructions have been sent to your email."}
             </p>
           </div>
 
           {/* Demo only: stands in for the link the user would get by email */}
-          <Link
-            to={`/reset-password?email=${encodeURIComponent(email.trim())}`}
-            className="mt-4 inline-block font-semibold text-brand underline"
-          >
-            Open reset link (demo)
-          </Link>
+          {resetToken && (
+            <Link
+              to={`/reset-password?token=${encodeURIComponent(resetToken)}`}
+              className="mt-4 inline-block font-semibold text-brand underline"
+            >
+              Open reset link (demo)
+            </Link>
+          )}
 
           <div className="mt-16">
             <Link to="/login" className="font-semibold text-stone-900 hover:text-brand hover:underline">
@@ -83,9 +97,10 @@ export default function ForgotPassword() {
             </Link>
             <button
               type="submit"
-              className="w-full rounded-full bg-brand px-6 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark sm:w-auto"
+              disabled={loading}
+              className="w-full rounded-full bg-brand px-6 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
             >
-              Send Reset Link
+              {loading ? "Sending..." : "Send Reset Link"}
             </button>
           </div>
         </form>
