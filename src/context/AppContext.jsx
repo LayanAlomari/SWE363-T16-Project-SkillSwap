@@ -123,7 +123,12 @@ export function AppProvider({ children }) {
 
   const services = Object.values(serviceMap).filter((s) => s.status !== "Deleted");
   const users = currentUser?.role === "admin" ? adminUsers : Object.values(people);
-  const getUser = (id) => (id === currentUser?.id ? currentUser : people[id] || adminUsers.find((u) => u.id === id));
+  // The admin's full member list comes first, because other data only carries the member's name
+  const getUser = (id) => {
+    if (id === currentUser?.id) return currentUser;
+    const full = adminUsers.find((u) => u.id === id);
+    return full ? { ...people[id], ...full } : people[id];
+  };
   const getService = (id) => serviceMap[id];
   const getRequest = (id) => requests.find((r) => r.id === id);
 
