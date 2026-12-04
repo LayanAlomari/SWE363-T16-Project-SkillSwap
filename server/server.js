@@ -18,6 +18,9 @@ app.get("/api/health", (req, res) => {
     message: "Server is running"
   });
 });
+
+app.use("/api/auth", require("./routes/authRoutes"));
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
