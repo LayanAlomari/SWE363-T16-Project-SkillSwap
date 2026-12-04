@@ -27,14 +27,14 @@ const safeUser = (user) => ({
   availability: user.availability,
   joined: user.joined,
 });
-
-// Starting credits come from the admin Settings (Layan Althagafi); 2 if not set yet
+// Starting credits come from the admin Settings (Layan Althagafi): welcomeCredits.
+// Falls back to 2 if Settings is not loaded yet.
 const getStartingCredits = async () => {
   const Settings = mongoose.models.Settings;
   if (!Settings) return 2;
-  const settings = await Settings.findOne();
-  return settings?.initialCredits ?? 2;
-};
+  const settings = Settings.getSettings ? await Settings.getSettings() : await Settings.findOne();
+  return settings?.welcomeCredits ?? 2;
+};;
 
 // POST /api/auth/register
 const register = async (req, res) => {
