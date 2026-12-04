@@ -7,7 +7,6 @@ export default function CreditSettings() {
   const [form, setForm] = useState({ ...settings });
   const [message, setMessage] = useState("");
 
-  // The settings arrive from the server after the page opens, so fill the form when they do
   useEffect(() => {
     setForm({ ...settings });
   }, [settings.welcomeCredits, settings.creditsPerHour]); // eslint-disable-line react-hooks/exhaustive-deps
