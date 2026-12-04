@@ -1,147 +1,119 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { httpError } = require("../middleware/auth");
+
+// Input is already checked by express-validator in authRoutes.js.
+// Errors are thrown with a statusCode; Express 5 sends them to errorHandler.
 
 // Creates a login token that lasts 7 days
 const createToken = (user) =>
   jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: "7d" });
 
-// Removes the password before sending user data back
+// User data without the password
 const safeUser = (user) => ({
   id: user._id,
-  fullName: user.fullName,
+  name: user.name,
   email: user.email,
   role: user.role,
   status: user.status,
   credits: user.credits,
+  headline: user.headline,
+  bio: user.bio,
+  skills: user.skills,
+  languages: user.languages,
+  availability: user.availability,
+  joined: user.joined,
 });
+
+// Starting credits come from the admin Settings (Layan Althagafi); 2 if not set yet
+const getStartingCredits = async () => {
+  const Settings = mongoose.models.Settings;
+  if (!Settings) return 2;
+  const settings = await Settings.findOne();
+  return settings?.initialCredits ?? 2;
+};
 
 // POST /api/auth/register
 const register = async (req, res) => {
-  try {
-    const { fullName, email, password, confirmPassword } = req.body;
+  const { name, email, password } = req.body;
 
-    // Validation
-    if (!fullName || !email || !password || !confirmPassword) {
-      return res.status(400).json({ message: "Please fill in all fields." });
-    }
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      return res.status(400).json({ message: "Please enter a valid email address." });
-    }
-    if (password.length < 6) {
-      return res.status(400).json({ message: "Password must be at least 6 characters." });
-    }
-    if (password !== confirmPassword) {
-      return res.status(400).json({ message: "Passwords do not match." });
-    }
-
-    const exists = await User.findOne({ email: email.toLowerCase() });
-    if (exists) {
-      return res.status(409).json({ message: "This email address is already registered." });
-    }
-
-    // Save the user with a hashed password and 2 starting credits
-    const hashed = await bcrypt.hash(password, 10);
-    const user = await User.create({ fullName, email, password: hashed, credits: 2 });
-
-    return res.status(201).json({
-      message: "Account created successfully! You have received 2 Time Credits.",
-      user: safeUser(user),
-    });
-  } catch (error) {
-    return res.status(500).json({ message: "Something went wrong. Please try again." });
+  const exists = await User.findOne({ email: email.toLowerCase() });
+  if (exists) {
+    throw httpError(409, "This email address is already registered.");
   }
+
+  const credits = await getStartingCredits();
+  const hashed = await bcrypt.hash(password, 10);
+  const user = await User.create({ name, email, password: hashed, credits });
+
+  res.status(201).json({
+    success: true,
+    data: { user: safeUser(user) },
+    message: `Account created successfully! You have received ${credits} Time Credits.`,
+  });
 };
 
 // POST /api/auth/login
 const login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
+  const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ message: "Please enter your email and password." });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase() });
-    const correct = user && (await bcrypt.compare(password, user.password));
-    if (!correct) {
-      return res.status(401).json({ message: "Invalid email or password." });
-    }
-    if (user.status === "suspended") {
-      return res.status(403).json({ message: "Your account has been suspended." });
-    }
-
-    return res.status(200).json({
-      message: "Login successful! Welcome back to Skill Swap.",
-      token: createToken(user),
-      user: safeUser(user),
-    });
-  } catch (error) {
-    return res.status(500).json({ message: "Something went wrong. Please try again." });
+  const user = await User.findOne({ email: email.toLowerCase() });
+  const correct = user && (await bcrypt.compare(password, user.password));
+  if (!correct) {
+    throw httpError(401, "Invalid email or password.");
   }
+  if (user.status === "Suspended") {
+    throw httpError(403, "Your account has been suspended.");
+  }
+
+  res.status(200).json({
+    success: true,
+    data: { token: createToken(user), user: safeUser(user) },
+    message: "Login successful! Welcome back to Skill Swap.",
+  });
 };
 
 // GET /api/auth/me (requires protect)
 const getMe = async (req, res) => {
-  return res.status(200).json({ user: safeUser(req.user) });
+  res.status(200).json({ success: true, data: { user: safeUser(req.user) }, message: "" });
 };
 
 // POST /api/auth/forgot-password
-// Prototype: no real email is sent. The reset token is returned in the response
-// so the front end can open the Reset Password page directly.
+// Prototype: no real email is sent; the reset token is returned so the front end can open the Reset page.
 const forgotPassword = async (req, res) => {
-  try {
-    const { email } = req.body;
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-      return res.status(400).json({ message: "Please enter a valid email address." });
-    }
+  const message = "If an account exists with this email, password reset instructions have been sent.";
+  const user = await User.findOne({ email: req.body.email.toLowerCase() });
 
-    const message = "If an account exists with this email, password reset instructions have been sent.";
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      return res.status(200).json({ message });
-    }
-
-    const resetToken = crypto.randomBytes(20).toString("hex");
-    user.resetToken = resetToken;
-    user.resetTokenExpires = Date.now() + 15 * 60 * 1000; // valid for 15 minutes
-    await user.save();
-
-    return res.status(200).json({ message, resetToken });
-  } catch (error) {
-    return res.status(500).json({ message: "Something went wrong. Please try again." });
+  if (!user) {
+    return res.status(200).json({ success: true, data: null, message });
   }
+
+  const resetToken = crypto.randomBytes(20).toString("hex");
+  user.resetToken = resetToken;
+  user.resetTokenExpires = Date.now() + 15 * 60 * 1000; // valid for 15 minutes
+  await user.save();
+
+  res.status(200).json({ success: true, data: { resetToken }, message });
 };
 
 // POST /api/auth/reset-password
 const resetPassword = async (req, res) => {
-  try {
-    const { token, password, confirmPassword } = req.body;
+  const { token, password } = req.body;
 
-    if (!token || !password || !confirmPassword) {
-      return res.status(400).json({ message: "Please fill in all fields." });
-    }
-    if (password.length < 6) {
-      return res.status(400).json({ message: "Password must be at least 6 characters." });
-    }
-    if (password !== confirmPassword) {
-      return res.status(400).json({ message: "Passwords do not match." });
-    }
-
-    const user = await User.findOne({ resetToken: token, resetTokenExpires: { $gt: Date.now() } });
-    if (!user) {
-      return res.status(400).json({ message: "This reset link is invalid or has expired." });
-    }
-
-    user.password = await bcrypt.hash(password, 10);
-    user.resetToken = undefined;
-    user.resetTokenExpires = undefined;
-    await user.save();
-
-    return res.status(200).json({ message: "Your password has been reset successfully." });
-  } catch (error) {
-    return res.status(500).json({ message: "Something went wrong. Please try again." });
+  const user = await User.findOne({ resetToken: token, resetTokenExpires: { $gt: Date.now() } });
+  if (!user) {
+    throw httpError(400, "This reset link is invalid or has expired.");
   }
+
+  user.password = await bcrypt.hash(password, 10);
+  user.resetToken = undefined;
+  user.resetTokenExpires = undefined;
+  await user.save();
+
+  res.status(200).json({ success: true, data: null, message: "Your password has been reset successfully." });
 };
+
 module.exports = { register, login, getMe, forgotPassword, resetPassword };
