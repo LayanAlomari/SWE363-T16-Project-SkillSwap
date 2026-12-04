@@ -18,15 +18,15 @@ export default function ManageCategories() {
   const [error, setError] = useState("");
 
   // Add or edit a category
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
 
     const value = name.trim();
 
     const result =
       editing !== null
-        ? renameCategory(editing, value)
-        : addCategory(value);
+        ? await renameCategory(editing, value)
+        : await addCategory(value);
 
     if (!result.ok) {
       setError(result.error);
@@ -39,8 +39,8 @@ export default function ManageCategories() {
   }
 
   // Delete a category
-  function handleDelete() {
-    const result = deleteCategory(deleting);
+  async function handleDelete() {
+    const result = await deleteCategory(deleting);
 
     if (!result.ok) {
       setError(result.error);

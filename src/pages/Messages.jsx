@@ -15,7 +15,7 @@ const formatTime = (iso) => {
 export default function Messages() {
   const { currentUser, getUser, myConversations, sendMessage, markConversationRead } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
-  const selected = Number(searchParams.get("with")) || null;
+  const selected = searchParams.get("with") || null;
   const [search, setSearch] = useState("");
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -46,9 +46,9 @@ export default function Messages() {
     setError("");
   }
 
-  function send(e) {
+  async function send(e) {
     e.preventDefault();
-    const result = sendMessage(selected, text);
+    const result = await sendMessage(selected, text);
     if (!result.ok) return setError(result.error);
     setText("");
     setError("");
