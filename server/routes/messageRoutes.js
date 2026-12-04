@@ -1,5 +1,6 @@
 const express = require("express");
-const { body, param, validationResult } = require("express-validator");
+const { body, param } = require("express-validator");
+const validate = require("../middleware/validate");
 const { protect } = require("../middleware/auth");
 const {
   getConversations,
@@ -10,14 +11,6 @@ const {
 } = require("../controllers/messageController");
 
 const router = express.Router();
-
-// Replies 400 with every validation error, in the shared { success, data, message } format
-const validate = (req, res, next) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) return next();
-  const list = errors.array().map((e) => ({ field: e.path, message: e.msg }));
-  return res.status(400).json({ success: false, data: { errors: list }, message: list[0].message });
-};
 
 const userIdParam = param("userId").isMongoId().withMessage("Invalid member id.");
 

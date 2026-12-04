@@ -54,9 +54,11 @@ exports.getConversations = asyncHandler(async (req, res) => {
     };
   });
 
-  return send(res, 200, conversations, "Conversations loaded.");
+  return send(res, 200, { conversations }, "Conversations loaded.");
 });
 
+// GET /api/messages/unread-count
+// Number for the red badge next to "Messages".
 exports.getUnreadCount = asyncHandler(async (req, res) => {
   const count = await Message.countDocuments({ toId: myId(req), read: false });
   return send(res, 200, { count }, "Unread messages counted.");
@@ -103,10 +105,11 @@ exports.sendMessage = asyncHandler(async (req, res) => {
   if (!isActive(receiver)) return send(res, 403, null, "This member's account isn't active.");
 
   const message = await Message.create({ fromId: me, toId: receiver._id, text });
-  return send(res, 201, message, "Message sent.");
+  return send(res, 201, { message }, "Message sent.");
 });
 
 // PATCH /api/messages/:userId/read
+// Opening a conversation marks the messages I RECEIVED from that member as read.
 exports.markConversationRead = asyncHandler(async (req, res) => {
   const { userId } = matchedData(req, { locations: ["params"] });
   const me = myId(req);

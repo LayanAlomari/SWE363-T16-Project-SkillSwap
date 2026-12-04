@@ -24,6 +24,10 @@ app.use("/api/users", require("./routes/userRoutes"));
 app.use("/api/services", require("./routes/serviceRoutes"));
 app.use("/api/requests", require("./routes/requestRoutes"));
 app.use("/api/transactions", require("./routes/transactionRoutes"));
+app.use("/api/categories", require("./routes/categoryRoutes"));
+app.use("/api/admin", require("./routes/adminRoutes"));
+app.use("/api/messages", require("./routes/messageRoutes"));
+app.use("/api/notifications", require("./routes/notificationRoutes"));
 
 app.use((req, res) => {
   res.status(404).json({

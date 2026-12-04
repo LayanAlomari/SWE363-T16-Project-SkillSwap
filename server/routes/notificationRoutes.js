@@ -1,5 +1,6 @@
 const express = require("express");
-const { param, query, validationResult } = require("express-validator");
+const { param, query } = require("express-validator");
+const validate = require("../middleware/validate");
 const { protect } = require("../middleware/auth");
 const {
   listNotifications,
@@ -10,14 +11,6 @@ const {
 } = require("../controllers/notificationController");
 
 const router = express.Router();
-
-// Replies 400 with every validation error, in the shared { success, data, message } format
-const validate = (req, res, next) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) return next();
-  const list = errors.array().map((e) => ({ field: e.path, message: e.msg }));
-  return res.status(400).json({ success: false, data: { errors: list }, message: list[0].message });
-};
 
 const idParam = param("id").isMongoId().withMessage("Invalid notification id.");
 

@@ -61,7 +61,7 @@ exports.markRead = asyncHandler(async (req, res) => {
     notification.read = true;
     await notification.save();
   }
-  return send(res, 200, notification, "Notification marked as read.");
+  return send(res, 200, { notification }, "Notification marked as read.");
 });
 
 // DELETE /api/notifications/:id
