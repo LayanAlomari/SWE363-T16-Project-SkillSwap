@@ -39,7 +39,7 @@ export default function Wallet() {
 
   const mine = transactions
     .filter((t) => t.userId === me)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id); // newest first
+        .sort((a, b) => b.date.localeCompare(a.date)); // newest first
 
 
   const shown = mine.filter(FILTERS.find(([value]) => value === filter)[2]);

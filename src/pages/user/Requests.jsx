@@ -68,12 +68,12 @@ export default function Requests() {
     setMessage(result.ok ? { type: "success", text: result.message } : { type: "error", text: result.error });
   }
 
-  function handleConfirm() {
+  async function handleConfirm() {
     const { action, request } = confirm;
     const run = { reject: rejectRequest, cancel: cancelRequest, markDone, confirmDone, notDone: reportNotDone }[action];
-    const result = run(request.id);
-    showResult(result);
     setConfirm(null);
+    const result = await run(request.id);
+    showResult(result);
     // After the student confirms the session, ask for a rating straight away (they can skip it)
     if (action === "confirmDone" && result.ok) {
       setJustConfirmed(true);
@@ -81,9 +81,10 @@ export default function Requests() {
     }
   }
 
-  function handleRate(stars, comment) {
-    showResult(addReview(rating.id, stars, comment));
+  async function handleRate(stars, comment) {
+    const id = rating.id;
     setRating(null);
+    showResult(await addReview(id, stars, comment));
   }
 
   // Text of the confirmation pop-up for each action
@@ -212,7 +213,7 @@ export default function Requests() {
                 key={r.id}
                 request={r}
                 view={tab}
-                onAccept={(req) => showResult(acceptRequest(req.id))}
+                onAccept={async (req) => showResult(await acceptRequest(req.id))}
                 onReject={(req) => setConfirm({ action: "reject", request: req })}
                 onCancel={(req) => setConfirm({ action: "cancel", request: req })}
                 onMarkDone={(req) => setConfirm({ action: "markDone", request: req })}

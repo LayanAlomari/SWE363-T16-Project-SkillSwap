@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { Pencil, MessageCircle, Star, CalendarDays, GraduationCap, UserX } from "lucide-react";
 import PageLayout from "../../components/common/PageLayout";
@@ -36,14 +36,30 @@ function Chips({ items }) {
 // /profile = my own profile (with Edit), /users/:id = another member's profile
 export default function Profile() {
   const { id } = useParams();
-  const { currentUser, getUser, services, requests, reviews } = useApp();
+  const { currentUser, getUser, services, requests, reviews, loadUser } = useApp();
   const location = useLocation();
   const [message, setMessage] = useState(location.state?.message || ""); // e.g. after saving Edit profile
+  const [loading, setLoading] = useState(Boolean(id));
+
+  // Another member's profile: fetch it from the server
+  useEffect(() => {
+    if (!id) return;
+    setLoading(true);
+    loadUser(id).finally(() => setLoading(false));
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opening your own id at /users/:id goes to /profile
-  if (id && currentUser && Number(id) === currentUser.id) return <Navigate to="/profile" replace />;
+  if (id && currentUser && id === currentUser.id) return <Navigate to="/profile" replace />;
 
-  const user = id ? getUser(Number(id)) : currentUser;
+  const user = id ? getUser(id) : currentUser;
+
+  if (id && loading && !user?.bio && !user?.headline) {
+    return (
+      <PageLayout>
+        <p className="p-8 text-center text-stone-500">Loading…</p>
+      </PageLayout>
+    );
+  }
   const isMine = !id;
 
   if (!user || user.role === "admin" || (user.status === "Suspended" && !isMine)) {
