@@ -21,6 +21,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/users", require("./routes/userRoutes"));
+app.use("/api/services", require("./routes/serviceRoutes"));
 
 app.use((req, res) => {
   res.status(404).json({
