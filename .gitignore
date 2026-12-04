@@ -153,3 +153,6 @@ server/node_modules/
 # Environment variables
 server/.env
 .env
+
+
+.DS_Store
