@@ -21,6 +21,10 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/users", require("./routes/userRoutes"));
+app.use("/api/categories", require("./routes/categoryRoutes"));
+app.use("/api/admin", require("./routes/adminRoutes"));
+app.use("/api/messages", require("./routes/messageRoutes"));
+app.use("/api/notifications", require("./routes/notificationRoutes"));
 
 app.use((req, res) => {
   res.status(404).json({
