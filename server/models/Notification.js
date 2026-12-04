@@ -44,3 +44,7 @@ const notificationSchema = new mongoose.Schema(
     },
   }
 );
+// A user's notifications, newest first
+notificationSchema.index({ userId: 1, createdAt: -1 });
+
+module.exports = mongoose.models.Notification || mongoose.model("Notification", notificationSchema);
