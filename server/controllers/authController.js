@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const addTransaction = require("../utils/addTransaction");
 const { httpError } = require("../middleware/auth");
 
 // Input is already checked by express-validator in authRoutes.js.
@@ -27,6 +28,7 @@ const safeUser = (user) => ({
   availability: user.availability,
   joined: user.joined,
 });
+
 // Starting credits come from the admin Settings (Layan Althagafi): welcomeCredits.
 // Falls back to 2 if Settings is not loaded yet.
 const getStartingCredits = async () => {
@@ -34,7 +36,7 @@ const getStartingCredits = async () => {
   if (!Settings) return 2;
   const settings = Settings.getSettings ? await Settings.getSettings() : await Settings.findOne();
   return settings?.welcomeCredits ?? 2;
-};;
+};
 
 // POST /api/auth/register
 const register = async (req, res) => {
@@ -47,7 +49,12 @@ const register = async (req, res) => {
 
   const credits = await getStartingCredits();
   const hashed = await bcrypt.hash(password, 10);
-  const user = await User.create({ name, email, password: hashed, credits });
+
+  // Start at 0; the welcome line adds the credits and records them in the wallet history
+  let user = await User.create({ name, email, password: hashed, credits: 0 });
+  if (credits > 0) {
+    ({ user } = await addTransaction({ userId: user._id, type: "welcome", amount: credits, description: "Welcome credits" }));
+  }
 
   res.status(201).json({
     success: true,
