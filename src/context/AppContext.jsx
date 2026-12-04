@@ -191,7 +191,7 @@ export function AppProvider({ children }) {
 
     if (got.mine) rememberServices(got.mine.map(toService));
 
-    const rawRequests = [...(got.sent || []), ...(got.received || []), ...(got.adminRequests || [])];
+        const rawRequests = [...(got.sent || []), ...(got.received || []), ...(got.adminRequests?.requests || [])];
     rememberPeople(rawRequests.flatMap((r) => [r.seekerId, r.providerId]));
     rememberServices(
       rawRequests
