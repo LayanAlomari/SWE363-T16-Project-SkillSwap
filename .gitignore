@@ -147,6 +147,12 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+# Backend
+server/node_modules/
+
+# Environment variables
+server/.env
+.env
 
 
 .DS_Store
