@@ -7,6 +7,7 @@ const {
   getUser,
   updateUserStatus,
   adjustBalance,
+  listRequests,
   getStats,
   getSettings,
   updateSettings,
@@ -25,6 +26,16 @@ router.get("/settings", getSettings);
 router.use(protect, adminOnly);
 
 router.get("/stats", getStats);
+
+router.get(
+  "/requests",
+  query("status")
+    .optional()
+    .isIn(["Pending", "Accepted", "Awaiting confirmation", "Completed", "Rejected", "Cancelled"])
+    .withMessage("Invalid status."),
+  validate,
+  listRequests
+);
 
 router.get(
   "/users",
