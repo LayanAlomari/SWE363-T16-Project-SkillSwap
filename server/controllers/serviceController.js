@@ -3,6 +3,7 @@ const Request = require("../models/Request");
 const User = require("../models/User");
 const Settings = require("../models/Settings");
 const Category = require("../models/Category");
+const getServiceRatings = require("../utils/getServiceRatings");
 
 // Requests that are still going on (a service with these can't be deleted)
 const ACTIVE_STATUSES = ["Pending", "Accepted", "Awaiting confirmation"];
@@ -17,6 +18,12 @@ const priceFor = async (hours) => hours * (await Settings.getSettings()).credits
 const checkCategory = async (name) => {
   const found = await Category.exists({ nameKey: name.trim().toLowerCase() });
   if (!found) throw httpError(400, "Please choose a category from the list.");
+};
+
+// Adds rating and reviewsCount to each service (they are calculated from the reviews)
+const withRatings = async (services) => {
+  const ratings = await getServiceRatings(services.map((s) => s._id));
+  return services.map((s) => ({ ...s.toJSON(), ...(ratings[String(s._id)] || { rating: 0, reviewsCount: 0 }) }));
 };
 
 // Escapes special characters so the search text is matched as plain text
@@ -43,14 +50,14 @@ const listServices = async (req, res) => {
   }
 
   const services = await Service.find(filter).sort({ createdAt: -1 }).populate("providerId", "name");
-  res.json({ success: true, data: services, message: "Services loaded." });
+  res.json({ success: true, data: await withRatings(services), message: "Services loaded." });
 };
 
 // GET /api/services/mine
 // The logged-in member's services (not deleted)
 const getMyServices = async (req, res) => {
   const services = await Service.find({ providerId: req.user._id, status: { $ne: "Deleted" } }).sort({ createdAt: -1 });
-  res.json({ success: true, data: services, message: "Your services loaded." });
+  res.json({ success: true, data: await withRatings(services), message: "Your services loaded." });
 };
 
 // GET /api/services/:id
@@ -58,7 +65,8 @@ const getMyServices = async (req, res) => {
 const getService = async (req, res) => {
   const service = await Service.findById(req.params.id).populate("providerId", "name");
   if (!service || service.status !== "Active") throw httpError(404, "Service not found.");
-  res.json({ success: true, data: service, message: "Service loaded." });
+  const [rated] = await withRatings([service]);
+  res.json({ success: true, data: rated, message: "Service loaded." });
 };
 
 // POST /api/services
