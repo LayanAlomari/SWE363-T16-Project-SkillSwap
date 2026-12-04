@@ -111,6 +111,23 @@ exports.adjustBalance = asyncHandler(async (req, res) => {
   return send(res, 200, { user: updated, amount, reason }, "Balance updated successfully.");
 });
 
+// ---------- Requests ----------
+
+// GET /api/admin/requests?status=
+// Every request, newest first, with the service title and both names (Manage Requests page).
+exports.listRequests = asyncHandler(async (req, res) => {
+  const { status } = matchedData(req, { locations: ["query"] });
+  const filter = status ? { status } : {};
+
+  const requests = await Request.find(filter)
+    .sort({ createdAt: -1 })
+    .populate("serviceId", "title")
+    .populate("seekerId", "name")
+    .populate("providerId", "name");
+
+  return send(res, 200, { requests }, `${plural(requests.length, "request")} found.`);
+});
+
 // ---------- Statistics ----------
 
 // GET /api/admin/stats
