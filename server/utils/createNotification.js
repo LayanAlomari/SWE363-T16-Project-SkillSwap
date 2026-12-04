@@ -22,3 +22,19 @@ async function createNotification(userId, title, description = "", link = "", op
     return null;
   }
 }
+// Adds the same notification for every admin, e.g. when a new member joins:
+//   await notifyAdmins("New member", `${user.name} joined Skill Swap.`, "/admin/users");
+async function notifyAdmins(title, description = "", link = "", options = {}) {
+  try {
+    const admins = await User.find({ role: "admin" }).select("_id").lean();
+    return await Promise.all(admins.map((admin) => createNotification(admin._id, title, description, link, options)));
+  } catch (err) {
+    if (options.throwOnError) throw err;
+    console.error("[notifyAdmins]", err.message);
+    return [];
+  }
+}
+
+module.exports = createNotification;
+module.exports.createNotification = createNotification;
+module.exports.notifyAdmins = notifyAdmins;
