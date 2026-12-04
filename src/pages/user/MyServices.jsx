@@ -31,15 +31,16 @@ export default function MyServices() {
     setMessage(result.ok ? { type: "success", text: result.message } : { type: "error", text: result.error });
   }
 
-  function handleSave(data) {
-    const result = editing === "new" ? addService(data) : editService(editing.id, data);
+  async function handleSave(data) {
+    const result = editing === "new" ? await addService(data) : await editService(editing.id, data);
     showResult(result);
     if (result.ok) setEditing(null);
   }
 
-  function handleDelete() {
-    showResult(deleteService(toDelete.id));
+  async function handleDelete() {
+    const id = toDelete.id;
     setToDelete(null);
+    showResult(await deleteService(id));
   }
 
   return (
