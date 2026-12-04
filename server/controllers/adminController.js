@@ -20,6 +20,8 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // ---------- Users ----------
 
+// GET /api/admin/users?search=&status=
+// Members (not admins), searchable by name or email, filterable by status.
 exports.listUsers = asyncHandler(async (req, res) => {
   const { search, status } = matchedData(req, { locations: ["query"] });
 
@@ -31,9 +33,11 @@ exports.listUsers = asyncHandler(async (req, res) => {
   }
 
   const users = await User.find(filter).select(USER_FIELDS).sort({ createdAt: 1 });
-  return send(res, 200, users, `${plural(users.length, "user")} found.`);
+  return send(res, 200, { users }, `${plural(users.length, "user")} found.`);
 });
 
+// GET /api/admin/users/:id
+// One member, with the number of active services (User Details page).
 exports.getUser = asyncHandler(async (req, res) => {
   const { id } = matchedData(req, { locations: ["params"] });
 
@@ -48,6 +52,8 @@ exports.getUser = asyncHandler(async (req, res) => {
   return send(res, 200, { user, activeServices, completedSessions }, "User loaded.");
 });
 
+// PATCH /api/admin/users/:id/status   body: { status: "Active" | "Suspended" }
+// Suspending hides the member's services; activating shows them again.
 exports.updateUserStatus = asyncHandler(async (req, res) => {
   const { id, status } = matchedData(req, { locations: ["params", "body"] });
 
@@ -73,6 +79,8 @@ exports.updateUserStatus = asyncHandler(async (req, res) => {
   return send(res, 200, { user, servicesUpdated: result.modifiedCount }, `${user.name}'s account was ${action}.`);
 });
 
+// PATCH /api/admin/users/:id/balance   body: { amount, reason }
+// amount > 0 adds credits, amount < 0 deducts them. The balance can't go below 0.
 exports.adjustBalance = asyncHandler(async (req, res) => {
   const { id, amount, reason } = matchedData(req, { locations: ["params", "body"] });
 
@@ -80,6 +88,8 @@ exports.adjustBalance = asyncHandler(async (req, res) => {
   if (!user) return send(res, 404, null, "User not found.");
   if (user.role === "admin") return send(res, 400, null, "Admin accounts don't have a credit balance.");
 
+  // addTransaction changes the balance AND adds the history line in one step,
+  // and refuses (statusCode 400) if a deduction would take the balance below 0
   try {
     await addTransaction({ userId: user._id, type: "admin", amount, requestId: null, description: reason });
   } catch (err) {
@@ -156,12 +166,14 @@ exports.getStats = asyncHandler(async (req, res) => {
 
 // ---------- Credit settings ----------
 
-// GET /api/admin/settings  
+// GET /api/admin/settings  (public: the Register, My Services and Wallet pages show these numbers)
 exports.getSettings = asyncHandler(async (req, res) => {
   const settings = await Settings.getSettings();
-  return send(res, 200, settings, "Settings loaded.");
+  return send(res, 200, { settings }, "Settings loaded.");
 });
 
+// PUT /api/admin/settings  (admin)   body: { welcomeCredits, creditsPerHour }
+// Only affects new members and services added or edited from now on.
 exports.updateSettings = asyncHandler(async (req, res) => {
   const { welcomeCredits, creditsPerHour } = matchedData(req, { locations: ["body"] });
 
@@ -171,5 +183,5 @@ exports.updateSettings = asyncHandler(async (req, res) => {
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
   );
 
-  return send(res, 200, settings, "Settings saved successfully.");
+  return send(res, 200, { settings }, "Settings saved successfully.");
 });
