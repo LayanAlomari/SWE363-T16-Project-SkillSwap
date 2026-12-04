@@ -13,6 +13,8 @@ const servicesUsing = (name) => ({ category: name, status: { $ne: "Deleted" } })
 
 const isDuplicateKey = (err) => err && err.code === 11000;
 
+// GET /api/categories  (public)
+// All categories, with how many services use each one.
 exports.listCategories = asyncHandler(async (req, res) => {
   const [categories, counts] = await Promise.all([
     Category.find().sort({ createdAt: 1 }),
@@ -20,7 +22,7 @@ exports.listCategories = asyncHandler(async (req, res) => {
   ]);
   const countByName = new Map(counts.map((c) => [c._id, c.count]));
   const data = categories.map((c) => ({ ...c.toJSON(), serviceCount: countByName.get(c.name) || 0 }));
-  return send(res, 200, data, "Categories loaded.");
+  return send(res, 200, { categories: data }, "Categories loaded.");
 });
 
 // POST /api/categories  (admin)   body: { name }
@@ -32,7 +34,7 @@ exports.createCategory = asyncHandler(async (req, res) => {
   }
   try {
     const category = await Category.create({ name });
-    return send(res, 201, { ...category.toJSON(), serviceCount: 0 }, "Category added.");
+    return send(res, 201, { category: { ...category.toJSON(), serviceCount: 0 } }, "Category added.");
   } catch (err) {
     if (isDuplicateKey(err)) return send(res, 409, null, "Category already exists.");
     throw err;
@@ -70,6 +72,8 @@ exports.updateCategory = asyncHandler(async (req, res) => {
   return send(res, 200, { category, servicesUpdated: result.modifiedCount }, "Category updated.");
 });
 
+// DELETE /api/categories/:id  (admin)
+// Not allowed while a service still uses the category.
 exports.deleteCategory = asyncHandler(async (req, res) => {
   const { id } = matchedData(req, { locations: ["params"] });
 
