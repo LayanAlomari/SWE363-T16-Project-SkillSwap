@@ -98,6 +98,7 @@ PORT=5000
 MONGO_URI=your_mongodb_atlas_connection_string
 JWT_SECRET=your_jwt_secret
 ADMIN_PASSWORD=your_admin_password
+CLIENT_URL=
 ```
 
 | Variable | Description |
@@ -106,8 +107,15 @@ ADMIN_PASSWORD=your_admin_password
 | `MONGO_URI` | MongoDB Atlas connection string |
 | `JWT_SECRET` | Secret used to sign login tokens |
 | `ADMIN_PASSWORD` | Password for the admin account created by the seed script |
+| `CLIENT_URL` | Address of the deployed front end, allowed by CORS (leave empty for local development) |
 
 `.env` is listed in `.gitignore` and must never be pushed.
+
+The front end reads the API address from `VITE_API_URL`. Locally it falls back to `http://localhost:5000/api`. For a deployed build, set `VITE_API_URL` on the hosting platform, or create `.env` in the project root based on `.env.example`:
+
+```env
+VITE_API_URL=https://your-backend-url/api
+```
 
 Load the starting data once (skill categories and the admin account). It is safe to run again; it skips what already exists:
 
