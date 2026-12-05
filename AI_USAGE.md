@@ -56,3 +56,13 @@
 | C24 | Layan Alomari | Claude (Opus 5.5) | Built the reviews API (taken over from Fatimah Bahri with her agreement): rate a completed session once, list a service's reviews, and average ratings on services. | server/models/Review.js, server/utils/getServiceRatings.js, server/controllers/reviewController.js, server/routes/reviewRoutes.js, server/server.js |
 | C25 | Layan Alomari | Claude (Opus 5.5) | Connected the front end to the API: the API client with the login token, AppContext rewritten to load and change data through the server, protected routes waiting for the saved login, and the My Services, Requests, Profile and Wallet pages updated to wait for the server. | src/api/client.js, src/context/AppContext.jsx, src/components/common/ProtectedRoute.jsx, src/pages/user/MyServices.jsx, src/pages/user/Requests.jsx, src/pages/user/Profile.jsx, src/pages/user/Wallet.jsx |
 | C26 | Layan Alomari | Claude (Opus 5.5) | Wrote the API documentation for services, requests, wallet and reviews, and extended the shared Postman collection to cover every endpoint (83 requests, success and error cases), then ran it against the server. | README.md, server/postman/SkillSwap.postman_collection.json |
+
+
+
+
+## Phase 6 – Deployment
+
+| ID | Member | Tool (model) | Purpose | Files affected |
+|----|--------|--------------|---------|----------------|
+| C01 | Layan Alomari | Claude (Opus 5.5) | Reviewed the team's Phase 6 split and deployment plan: environment variables, CORS with CLIENT_URL, the Render free-plan sleep, using the same or a separate database, demo accounts, and the password-reset risk on a public site. | (guidance; no files changed directly) |
+| C02 | Layan Alomari | Claude (Opus 5.5) | Deployed the front end on Vercel: added vercel.json so refreshed pages don't return 404, set VITE_API_URL to the Render server, chose the free Hobby plan and the Vite preset, and checked the live site loads data from the back end. | vercel.json, Vercel project settings |
