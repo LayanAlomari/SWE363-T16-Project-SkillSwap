@@ -12,39 +12,36 @@ function RequestSessionForm({ service, onClose, onSubmitted }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setError("");
+  
+  const handleSubmit = async (event) => {
+  event.preventDefault();
+  setError("");
 
-    // Same format as the other requests, e.g. "Fri, Nov 20 · 6:00 PM"
-    const when = new Date(`${date}T${time}`);
-    if (when < new Date()) {
-      setError("Please choose a date and time in the future.");
-      return;
+  const when = new Date(`${date}T${time}`);
+
+  if (when < new Date()) {
+    setError("Please choose a date and time in the future.");
+    return;
+  }
+
+  const result = await sendRequest(
+    service.id,
+    when.toISOString(),
+    message,
+    {
+      sessionType,
+      meetingLink: sessionType === "Online" ? meetingLink : "",
+      location: sessionType === "In-person" ? location : "",
     }
-    const sessionTime =
-      when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) +
-      " · " +
-      when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  );
 
-    const result = sendRequest(
-      service.id,
-      sessionTime,
-      message,
-      {
-        sessionType,
-        meetingLink: sessionType === "Online" ? meetingLink : "",
-        location: sessionType === "In-person" ? location : "",
-      }
-    );
+  if (!result.ok) {
+    setError(result.error);
+    return;
+  }
 
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-
-    onSubmitted();
-  };
+  onSubmitted();
+};
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5">

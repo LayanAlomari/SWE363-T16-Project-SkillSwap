@@ -4,7 +4,7 @@
 
 Skill Swap is a platform where members trade skills instead of money. A member offers a service (for example, "I'll explain algorithms for one hour") and gets help from another member in return (for example, "UI design review" or "video editing"). Every hour of help earns **Time Credits**, and members spend those credits to request help from others.
 
-This repository contains the **interactive front-end prototype** built with React. It runs entirely in the browser using sample data, so no backend or database is needed for this phase.
+This repository contains the full Skill Swap application, including a React front end and a Node.js/Express back end connected to MongoDB Atlas.
 
 - **Figma design (view only):** https://www.figma.com/design/PULbcpnYm7mu9WqVJTsveO/SWE363
 - **Figma prototype:** https://www.figma.com/proto/PULbcpnYm7mu9WqVJTsveO/SWE363?node-id=7-70&starting-point-node-id=7%3A70
@@ -88,7 +88,16 @@ The exact versions are listed in `package.json`.
 | `npm run preview` | Serves the production build locally |
 
 ### Environment variables
-None. This phase does not use any API keys or `.env` files.
+
+The back end uses environment variables stored in `server/.env`.
+
+Create `server/.env` based on `server/.env.example`:
+
+```env
+PORT=5000
+MONGO_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_jwt_secret
+ADMIN_PASSWORD=your_admin_password
 
 ---
 
@@ -119,7 +128,8 @@ You can also create a new account from **Sign Up**.
 7. To test password recovery, open **Forgot Password?** on the login page, enter a registered email, then use the demo reset link to choose a new password.
 
 ### About the data
-The app uses sample data from `src/data` and saves changes in the browser's **local storage**, so they stay after a refresh. To return to the original sample data, clear the site's local storage in your browser's developer tools and reload the page.
+
+Application data is stored in MongoDB Atlas. The front end communicates with the Express API, while only the authentication token is stored locally in the browser.
 
 ---
 
@@ -129,31 +139,102 @@ The app uses sample data from `src/data` and saves changes in the browser's **lo
 SWE363-T16-Project-SkillSwap/
 ├── index.html
 ├── package.json
+├── package-lock.json
 ├── vite.config.js
-├── AI_USAGE.md            # AI usage log for Phase 4
+├── README.md
+├── AI_USAGE.md
+├── .gitignore
+│
+├── server/
+│   ├── server.js
+│   ├── seed.js
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── .env.example
+│   │
+│   ├── config/
+│   │   └── db.js
+│   │
+│   ├── middleware/
+│   │   ├── auth.js
+│   │   ├── errorHandler.js
+│   │   └── validate.js
+│   │
+│   ├── models/
+│   │   ├── User.js
+│   │   ├── Service.js
+│   │   ├── Request.js
+│   │   ├── Transaction.js
+│   │   ├── Review.js
+│   │   ├── Category.js
+│   │   ├── Settings.js
+│   │   ├── Message.js
+│   │   └── Notification.js
+│   │
+│   ├── controllers/
+│   │   ├── authController.js
+│   │   ├── userController.js
+│   │   ├── serviceController.js
+│   │   ├── requestController.js
+│   │   ├── transactionController.js
+│   │   ├── reviewController.js
+│   │   ├── categoryController.js
+│   │   ├── adminController.js
+│   │   ├── messageController.js
+│   │   └── notificationController.js
+│   │
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   ├── userRoutes.js
+│   │   ├── serviceRoutes.js
+│   │   ├── requestRoutes.js
+│   │   ├── transactionRoutes.js
+│   │   ├── reviewRoutes.js
+│   │   ├── categoryRoutes.js
+│   │   ├── adminRoutes.js
+│   │   ├── messageRoutes.js
+│   │   └── notificationRoutes.js
+│   │
+│   ├── utils/
+│   │   ├── addTransaction.js
+│   │   ├── createNotification.js
+│   │   └── getServiceRatings.js
+│   │
+│   └── postman/
+│       └── SkillSwap.postman_collection.json
+│
 └── src/
-    ├── main.jsx           # App entry point
-    ├── App.jsx            # Routes
-    ├── index.css          # Tailwind and brand colours
-    ├── assets/            # Logo and images
-    ├── context/           # AppContext: shared app state
-    ├── data/              # Sample data (users, services, requests, ...)
+    ├── main.jsx
+    ├── App.jsx
+    ├── index.css
+    │
+    ├── api/
+    │   └── client.js
+    │
+    ├── assets/
+    │
+    ├── context/
+    │   └── AppContext.jsx
+    │
+    ├── data/
+    │   └── languages.js
+    │
     ├── components/
-    │   ├── common/        # Navbar, footer, page layout, protected routes
-    │   ├── auth/          # Shared parts of the login and sign-up pages
-    │   ├── user/          # Service cards, request cards, forms, ...
-    │   └── admin/         # Admin layout, navbar, stats cards, modals
+    │   ├── common/
+    │   ├── auth/
+    │   ├── user/
+    │   └── admin/
+    │
     └── pages/
-        ├── auth/          # Login, Register, Forgot and Reset Password
-        ├── user/          # Home, Browse, Service Details, Dashboard, ...
-        ├── admin/         # Admin dashboard and management pages
+        ├── auth/
+        ├── user/
+        ├── admin/
         ├── Messages.jsx
         └── Notifications.jsx
-```
 
 ---
 
-## Team Members and Roles
+## Team Members and Roles 
 
 | Member | Role |
 |--------|------|
@@ -164,6 +245,16 @@ SWE363-T16-Project-SkillSwap/
 
 ---
 
+## Team Members and Roles
+
+| Member | Role |
+|--------|------|
+| Layan Alomari | Service, request and transaction APIs; shared app state and API integration; dashboard, My Services, Requests, Profile, Wallet, Messages and Notifications |
+| Fatimah Bahri | Express server setup, MongoDB Atlas connection, CORS, centralized error handling, environment configuration, seed script and reviews; Home, Browse, Service Details and request service flow |
+| Layan Althagafi | Category, settings, admin, message and notification APIs; admin dashboard, users, requests, categories, credit settings and admin account |
+| Razan Almubarak | Authentication and user APIs; Login, Register, Forgot Password, Reset Password, profile and authentication components |
+---
+
 ## AI Usage
 
-AI tools were used during this phase. Details of every use are recorded in [`AI_USAGE.md`](AI_USAGE.md) and in the team's AI Declaration.
+AI tools were used during the front-end and back-end development phases. Each team member documented their AI-assisted work in `AI_USAGE.md`. The team also maintains the required AI Declaration and preserves the relevant AI conversations as evidence.

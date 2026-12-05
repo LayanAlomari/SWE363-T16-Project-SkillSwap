@@ -9,7 +9,7 @@ const { getUser, services, setUserStatus } = useApp();
 
 const [confirm, setConfirm] = useState(false);
 
-const user = getUser(Number(id));
+const user = getUser(id);
 
 const activeServices = services.filter(
   (s) => s.providerId === user?.id && s.status === "Active"
@@ -60,13 +60,10 @@ const activeServices = services.filter(
           title="Confirm Account Status"
           message={`Are you sure you want to ${user.status === "Active" ? "suspend" : "activate"} ${user.name}?`}
           onCancel={() => setConfirm(false)}
-      onConfirm={() => {
-  setUserStatus(
-    user.id,
-    user.status === "Active" ? "Suspended" : "Active"
-  );
-  setConfirm(false);
-}}
+          onConfirm={async () => {
+            setConfirm(false);
+            await setUserStatus(user.id, user.status === "Active" ? "Suspended" : "Active");
+          }}
         />
       )}
     </>

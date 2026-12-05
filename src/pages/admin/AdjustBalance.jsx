@@ -4,13 +4,13 @@ import { useApp } from "../../context/AppContext";
 export default function AdjustBalance() {
   const { id } = useParams();
 const { getUser, adjustBalance } = useApp();
-const user = getUser(Number(id));
+const user = getUser(id);
   const [type, setType] = useState("add");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   if (!user) return <p>User not found.</p>;
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
     const n = Number(amount);
     if (!Number.isInteger(n) || n <= 0)
@@ -20,7 +20,7 @@ if (!reason.trim()) {
   return setMessage("Please provide a reason.");
 }
 
-const result = adjustBalance(
+const result = await adjustBalance(
   user.id,
   type === "add" ? n : -n,
   reason.trim()
