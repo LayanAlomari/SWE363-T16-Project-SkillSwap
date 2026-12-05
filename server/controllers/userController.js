@@ -2,7 +2,7 @@ const User = require("../models/User");
 const { httpError } = require("../middleware/auth");
 
 // Fields a user is allowed to edit on the Edit Profile page
-const EDITABLE_FIELDS = ["name", "headline", "bio", "skills", "languages", "availability"];
+const EDITABLE_FIELDS = ["name", "headline", "bio", "skills", "wantsToLearn", "languages", "availability"];
 
 // Public profile: no email, password, credits, or reset token
 const publicProfile = (user) => ({
@@ -11,6 +11,7 @@ const publicProfile = (user) => ({
   headline: user.headline,
   bio: user.bio,
   skills: user.skills,
+  wantsToLearn: user.wantsToLearn,
   languages: user.languages,
   availability: user.availability,
   joined: user.joined,
