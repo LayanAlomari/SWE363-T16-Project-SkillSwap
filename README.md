@@ -367,7 +367,422 @@ _To be added: `/reviews`._
 
 ### Categories, Admin, Messages and Notifications (Layan Althagafi)
 
-_To be added: `/categories`, `/admin`, `/messages`, `/notifications`._
+
+All responses use the shared format `{ success, data, message }`.
+Routes marked **Admin** need the token of an admin account; routes marked **Logged in** need any valid token:
+
+```
+Authorization: Bearer <token>
+```
+
+Errors: `400` invalid input · `401` not logged in · `403` not allowed · `404` not found · `409` duplicate or conflict · `500` server error.
+
+#### Categories – `/api/categories`
+
+| Method | URL | Access | Description |
+|---|---|---|---|
+| GET | `/api/categories` | Public | List all categories with the number of services in each |
+| POST | `/api/categories` | Admin | Add a category |
+| PUT | `/api/categories/:id` | Admin | Rename a category (its services are renamed too) |
+| DELETE | `/api/categories/:id` | Admin | Delete a category (not allowed while a service uses it) |
+
+**GET `/api/categories`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "categories": [
+      { "id": "6751a0c2e4b0a1f2c3d4e5f6", "name": "Programming", "serviceCount": 2, "createdAt": "2026-12-05T10:00:00.000Z", "updatedAt": "2026-12-05T10:00:00.000Z" }
+    ]
+  },
+  "message": "Categories loaded."
+}
+```
+
+**POST `/api/categories`**
+
+Request:
+```json
+{ "name": "Music & Arts" }
+```
+
+Response `201`:
+```json
+{
+  "success": true,
+  "data": { "category": { "id": "6751a0c2e4b0a1f2c3d4e5f7", "name": "Music & Arts", "serviceCount": 0 } },
+  "message": "Category added."
+}
+```
+
+Response `409` (the name already exists, any letter case):
+```json
+{ "success": false, "data": null, "message": "Category already exists." }
+```
+
+**PUT `/api/categories/:id`**
+
+Request:
+```json
+{ "name": "Coding" }
+```
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": { "category": { "id": "6751a0c2e4b0a1f2c3d4e5f6", "name": "Coding" }, "servicesUpdated": 2 },
+  "message": "Category updated."
+}
+```
+
+**DELETE `/api/categories/:id`**
+
+Response `200`:
+```json
+{ "success": true, "data": { "id": "6751a0c2e4b0a1f2c3d4e5f7" }, "message": "Category deleted." }
+```
+
+Response `409` (services still use it):
+```json
+{ "success": false, "data": { "serviceCount": 2 }, "message": "This category still has services. Move or delete them first." }
+```
+
+#### Admin – `/api/admin`
+
+| Method | URL | Access | Description |
+|---|---|---|---|
+| GET | `/api/admin/settings` | Public | Credit rules: welcome credits and credits per hour |
+| PUT | `/api/admin/settings` | Admin | Update the credit rules |
+| GET | `/api/admin/stats` | Admin | Numbers for the Admin Dashboard |
+| GET | `/api/admin/requests?status=` | Admin | All service requests, newest first, optional status filter |
+| GET | `/api/admin/users?search=&status=` | Admin | Members, searchable by name or email, optional status filter |
+| GET | `/api/admin/users/:id` | Admin | One member with their number of active services |
+| PATCH | `/api/admin/users/:id/status` | Admin | Suspend or activate a member (their services are hidden or shown) |
+| PATCH | `/api/admin/users/:id/balance` | Admin | Add or deduct credits with a reason |
+
+**GET `/api/admin/settings`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": { "settings": { "welcomeCredits": 2, "creditsPerHour": 1 } },
+  "message": "Settings loaded."
+}
+```
+
+**PUT `/api/admin/settings`**
+
+Request:
+```json
+{ "welcomeCredits": 5, "creditsPerHour": 1 }
+```
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": { "settings": { "welcomeCredits": 5, "creditsPerHour": 1 } },
+  "message": "Settings saved successfully."
+}
+```
+
+Response `400`:
+```json
+{ "success": false, "data": null, "message": "Credits per hour must be a whole number from 1 to 10." }
+```
+
+**GET `/api/admin/stats`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "totalUsers": 6,
+    "activeUsers": 5,
+    "suspendedUsers": 1,
+    "activeServices": 6,
+    "totalRequests": 11,
+    "completedSessions": 6,
+    "requestsByStatus": { "Pending": 2, "Accepted": 1, "Awaiting confirmation": 0, "Completed": 6, "Rejected": 1, "Cancelled": 1 },
+    "recentActivity": [
+      { "id": "6751b1d3e4b0a1f2c3d4e600", "status": "Pending", "date": "2026-12-05T11:00:00.000Z", "service": "Web Design Basics", "seeker": "Nora Khalid", "provider": "Sara Ahmed" }
+    ],
+    "settings": { "welcomeCredits": 2, "creditsPerHour": 1 }
+  },
+  "message": "Statistics loaded."
+}
+```
+
+**GET `/api/admin/requests?status=Completed`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "requests": [
+      {
+        "_id": "6751b1d3e4b0a1f2c3d4e601",
+        "serviceId": { "_id": "6751a9b2e4b0a1f2c3d4e610", "title": "Python Basics" },
+        "seekerId": { "_id": "6751a1a1e4b0a1f2c3d4e620", "name": "Nora Khalid" },
+        "providerId": { "_id": "6751a1a1e4b0a1f2c3d4e621", "name": "Mohammed Saad" },
+        "credits": 2,
+        "status": "Completed",
+        "createdAt": "2026-12-05T09:00:00.000Z"
+      }
+    ]
+  },
+  "message": "1 request found."
+}
+```
+
+Response `400` (unknown status):
+```json
+{ "success": false, "data": null, "message": "Invalid status." }
+```
+
+**GET `/api/admin/users?search=nora&status=Active`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "users": [
+      { "_id": "6751a1a1e4b0a1f2c3d4e620", "name": "Nora Khalid", "email": "nora@example.com", "role": "user", "status": "Active", "credits": 2, "joined": "2026-12-05T08:00:00.000Z" }
+    ]
+  },
+  "message": "1 user found."
+}
+```
+
+**GET `/api/admin/users/:id`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "user": { "_id": "6751a1a1e4b0a1f2c3d4e620", "name": "Nora Khalid", "email": "nora@example.com", "status": "Active", "credits": 2 },
+    "activeServices": 1,
+    "completedSessions": 0
+  },
+  "message": "User loaded."
+}
+```
+
+Response `404`:
+```json
+{ "success": false, "data": null, "message": "User not found." }
+```
+
+**PATCH `/api/admin/users/:id/status`**
+
+Request:
+```json
+{ "status": "Suspended" }
+```
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": { "user": { "_id": "6751a1a1e4b0a1f2c3d4e620", "name": "Nora Khalid", "status": "Suspended" }, "servicesUpdated": 1 },
+  "message": "Nora Khalid's account was suspended."
+}
+```
+
+Response `403` (the account is an admin):
+```json
+{ "success": false, "data": null, "message": "Admin accounts can't be suspended or activated." }
+```
+
+**PATCH `/api/admin/users/:id/balance`**
+
+`amount` is a whole number from -1000 to 1000 (not 0): positive adds credits, negative deducts them. The balance can't go below 0. The change is added to the member's Wallet history and they get a notification.
+
+Request:
+```json
+{ "amount": 3, "reason": "Bonus for helping new members" }
+```
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "user": { "_id": "6751a1a1e4b0a1f2c3d4e620", "name": "Nora Khalid", "credits": 5 },
+    "amount": 3,
+    "reason": "Bonus for helping new members"
+  },
+  "message": "Balance updated successfully."
+}
+```
+
+Response `400` (deducting more than the balance):
+```json
+{ "success": false, "data": { "credits": 2 }, "message": "Insufficient credits." }
+```
+
+#### Messages – `/api/messages`
+
+Only active members can message each other, and nobody can message themselves.
+
+| Method | URL | Access | Description |
+|---|---|---|---|
+| GET | `/api/messages/conversations` | Logged in | My conversations, newest first, with the last message and unread count |
+| GET | `/api/messages/unread-count` | Logged in | Number of unread messages (for the badge) |
+| GET | `/api/messages/:userId` | Logged in | The conversation with one member, oldest first |
+| POST | `/api/messages` | Logged in | Send a message |
+| PATCH | `/api/messages/:userId/read` | Logged in | Mark the messages I received from that member as read |
+
+**GET `/api/messages/conversations`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "conversations": [
+      {
+        "otherId": "6751a1a1e4b0a1f2c3d4e621",
+        "user": { "_id": "6751a1a1e4b0a1f2c3d4e621", "name": "Mohammed Saad", "status": "Active", "role": "user" },
+        "last": { "id": "6751c2e4e4b0a1f2c3d4e700", "fromId": "6751a1a1e4b0a1f2c3d4e621", "toId": "6751a1a1e4b0a1f2c3d4e620", "text": "See you Tuesday at 7!", "read": false, "sentAt": "2026-12-05T12:30:00.000Z" },
+        "unread": 1,
+        "canMessage": true
+      }
+    ]
+  },
+  "message": "Conversations loaded."
+}
+```
+
+**GET `/api/messages/unread-count`**
+
+Response `200`:
+```json
+{ "success": true, "data": { "count": 1 }, "message": "Unread messages counted." }
+```
+
+**GET `/api/messages/:userId`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "user": { "_id": "6751a1a1e4b0a1f2c3d4e621", "name": "Mohammed Saad", "status": "Active", "role": "user" },
+    "messages": [
+      { "id": "6751c2e4e4b0a1f2c3d4e6ff", "fromId": "6751a1a1e4b0a1f2c3d4e620", "toId": "6751a1a1e4b0a1f2c3d4e621", "text": "Hi! Is Tuesday okay?", "read": true, "sentAt": "2026-12-05T12:20:00.000Z" }
+    ],
+    "canMessage": true
+  },
+  "message": "Conversation loaded."
+}
+```
+
+**POST `/api/messages`**
+
+Request:
+```json
+{ "toId": "6751a1a1e4b0a1f2c3d4e621", "text": "Hi! Is Tuesday okay?" }
+```
+
+Response `201`:
+```json
+{
+  "success": true,
+  "data": { "message": { "id": "6751c2e4e4b0a1f2c3d4e6ff", "fromId": "6751a1a1e4b0a1f2c3d4e620", "toId": "6751a1a1e4b0a1f2c3d4e621", "text": "Hi! Is Tuesday okay?", "read": false, "sentAt": "2026-12-05T12:20:00.000Z" } },
+  "message": "Message sent."
+}
+```
+
+Response `400` (messaging yourself):
+```json
+{ "success": false, "data": null, "message": "You can't message yourself." }
+```
+
+Response `403` (the other member is suspended):
+```json
+{ "success": false, "data": null, "message": "This member's account isn't active." }
+```
+
+**PATCH `/api/messages/:userId/read`**
+
+Response `200`:
+```json
+{ "success": true, "data": { "updated": 1 }, "message": "Conversation marked as read." }
+```
+
+#### Notifications – `/api/notifications`
+
+Each member can only see and change their own notifications. Notifications are created by other actions (request accepted, balance updated, …) through `utils/createNotification.js`.
+
+| Method | URL | Access | Description |
+|---|---|---|---|
+| GET | `/api/notifications?unread=true&limit=50` | Logged in | My notifications, newest first, with the unread count |
+| GET | `/api/notifications/unread-count` | Logged in | Number of unread notifications (for the bell) |
+| PATCH | `/api/notifications/read-all` | Logged in | Mark all my notifications as read |
+| PATCH | `/api/notifications/:id/read` | Logged in | Mark one notification as read |
+| DELETE | `/api/notifications/:id` | Logged in | Delete one notification |
+
+**GET `/api/notifications`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": {
+    "notifications": [
+      { "id": "6751d3f5e4b0a1f2c3d4e800", "userId": "6751a1a1e4b0a1f2c3d4e620", "title": "Balance updated", "description": "An admin added 3 credits: Bonus for helping new members", "link": "/wallet", "read": false, "date": "2026-12-05T13:00:00.000Z" }
+    ],
+    "unreadCount": 1
+  },
+  "message": "Notifications loaded."
+}
+```
+
+**GET `/api/notifications/unread-count`**
+
+Response `200`:
+```json
+{ "success": true, "data": { "count": 1 }, "message": "Unread notifications counted." }
+```
+
+**PATCH `/api/notifications/read-all`**
+
+Response `200`:
+```json
+{ "success": true, "data": { "updated": 1, "unreadCount": 0 }, "message": "All notifications marked as read." }
+```
+
+**PATCH `/api/notifications/:id/read`**
+
+Response `200`:
+```json
+{
+  "success": true,
+  "data": { "notification": { "id": "6751d3f5e4b0a1f2c3d4e800", "title": "Balance updated", "read": true } },
+  "message": "Notification marked as read."
+}
+```
+
+Response `403` (someone else's notification):
+```json
+{ "success": false, "data": null, "message": "You can only manage your own notifications." }
+```
+
+**DELETE `/api/notifications/:id`**
+
+Response `200`:
+```json
+{ "success": true, "data": { "id": "6751d3f5e4b0a1f2c3d4e800" }, "message": "Notification deleted." }
+```
 
 ---
 
