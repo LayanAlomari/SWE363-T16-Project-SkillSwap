@@ -1,14 +1,17 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useApp } from "../../context/AppContext";
 
 export default function CreditSettings() {
   const { settings, setSettings } = useApp();
-
   const [form, setForm] = useState({ ...settings });
   const [message, setMessage] = useState("");
 
-  function save(e) {
+  useEffect(() => {
+    setForm({ ...settings });
+  }, [settings.welcomeCredits, settings.creditsPerHour]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function save(e) {
     e.preventDefault();
 
     const welcomeCredits = Number(form.welcomeCredits);
@@ -24,12 +27,8 @@ export default function CreditSettings() {
       return;
     }
 
-    setSettings({
-      welcomeCredits,
-      creditsPerHour,
-    });
-
-    setMessage("Settings saved successfully.");
+    const result = await setSettings({ welcomeCredits, creditsPerHour });
+    setMessage(result.ok ? "Settings saved successfully." : result.error);
   }
 
   return (
