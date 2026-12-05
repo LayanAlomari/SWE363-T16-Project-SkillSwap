@@ -6,8 +6,12 @@ const cors = require("cors");
 const app = express();
 connectDB();
 const errorHandler = require("./middleware/errorHandler");
-app.use(cors());
-app.use(express.json());
+// CORS: allow only the deployed front end (CLIENT_URL); allow any origin in local development
+const allowedOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((url) => url.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : {}));app.use(express.json());
 
 app.get("/api/health", (req, res) => {
   res.json({
