@@ -4,7 +4,6 @@ import AuthLayout from "../../components/auth/AuthLayout";
 import FormInput from "../../components/auth/FormInput";
 import Checkbox from "../../components/auth/Checkbox";
 import SuccessBox from "../../components/auth/SuccessBox";
-import { findUserByEmail } from "../../data/mockUsers";
 import { useApp } from "../../context/AppContext";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,13 +17,17 @@ export default function Register() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState(false);
+  const [welcomeCredits, setWelcomeCredits] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   // Already logged in: go to the right dashboard
   if (currentUser) {
     return <Navigate to={currentUser.role === "admin" ? "/admin" : "/dashboard"} replace />;
   }
 
-  function handleSubmit(e) {
+  // Sends the new account to the server (POST /api/auth/register through AppContext).
+  // The server rejects an email that is already registered and gives the welcome credits.
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -48,12 +51,16 @@ export default function Register() {
       setError("Please agree to the Terms & Conditions.");
       return;
     }
-    if (findUserByEmail(email)) {
-      setError("This email is already registered.");
+
+    setLoading(true);
+    const result = await registerUser({ name: fullName.trim(), email: email.trim(), password });
+    setLoading(false);
+
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
-
-    registerUser({ name: fullName, email, password });
+    setWelcomeCredits(result.data?.user?.credits ?? settings.welcomeCredits);
     setCreated(true);
   }
 
@@ -63,7 +70,7 @@ export default function Register() {
       <AuthLayout>
         <SuccessBox
           title="Account Created Successfully!"
-          message={`You have received ${settings.welcomeCredits} Time Credits. You can now log in to your account.`}
+          message={`You have received ${welcomeCredits} Time Credits. You can now log in to your account.`}
         />
         <div className="mx-auto mt-6 max-w-[720px]">
           <Link to="/login" className="block rounded-full bg-brand py-2.5 text-center text-lg font-semibold text-white hover:bg-brand-dark">
@@ -102,9 +109,10 @@ export default function Register() {
 
           <button
             type="submit"
-            className="w-full rounded-full bg-brand px-8 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark sm:w-auto"
+            disabled={loading}
+            className="w-full rounded-full bg-brand px-8 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
           >
-            Create Account
+            {loading ? "Creating..." : "Create Account"}
           </button>
         </div>
       </form>
