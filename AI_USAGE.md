@@ -30,11 +30,11 @@
 
 | ID | Member | Tool (model) | Purpose | Files affected |
 |----|--------|--------------|---------|----------------|
-| C21 | Fatimah Bahri | ChatGPT | Set up the Express back end, MongoDB Atlas connection, CORS, environment variables, centralized error handling, and server health check. | server/server.js, server/config/db.js, server/middleware/errorHandler.js, server/.env.example, server/package.json |
-| C22 | Fatimah Bahri | ChatGPT | Added the database seed script for the default skill categories and administrator account. | server/seed.js, server/package.json |
-| C23 | Fatimah Bahri | ChatGPT | Added authentication dependencies and improved database error responses for validation, invalid IDs, and duplicate records. | server/package.json, server/package-lock.json, server/middleware/errorHandler.js |
-| C24 | Fatimah Bahri | ChatGPT | Connected the Login and Register pages to the Express authentication API and removed their dependency on mock user data. | src/pages/auth/Login.jsx, src/pages/auth/Register.jsx |
-| C25 | Fatimah Bahri | ChatGPT | Updated the request session form to send the session date and time as an ISO timestamp required by the back end. | src/components/user/RequestSessionForm.jsx |
-| C26 | Fatimah Bahri | ChatGPT | Improved service details request validation, including displaying insufficient-credit errors directly on the page. | src/pages/user/ServiceDetails.jsx |
-| C27 | Fatimah Bahri | ChatGPT | Removed obsolete front-end mock data after connecting the application to MongoDB and the Express API. | src/data/categories.js, src/data/messages.js, src/data/mockUsers.js, src/data/notifications.js, src/data/requests.js, src/data/reviews.js, src/data/services.js, src/data/transactions.js |
-| C28 | Fatimah Bahri | ChatGPT | Updated the README with the Phase 5 back-end setup, environment variables, project structure, team roles, and usage information. | README.md |
+| C01 | Fatimah Bahri | ChatGPT | Set up the Express back end, MongoDB Atlas connection, CORS, environment variables, centralized error handling, and server health check. | server/server.js, server/config/db.js, server/middleware/errorHandler.js, server/.env.example, server/package.json |
+| C02 | Fatimah Bahri | ChatGPT | Added the database seed script for the default skill categories and administrator account. | server/seed.js, server/package.json |
+| C03 | Fatimah Bahri | ChatGPT | Added authentication dependencies and improved database error responses for validation, invalid IDs, and duplicate records. | server/package.json, server/package-lock.json, server/middleware/errorHandler.js |
+| C04 | Fatimah Bahri | ChatGPT | Connected the Login and Register pages to the Express authentication API and removed their dependency on mock user data. | src/pages/auth/Login.jsx, src/pages/auth/Register.jsx |
+| C05 | Fatimah Bahri | ChatGPT | Updated the request session form to send the session date and time as an ISO timestamp required by the back end. | src/components/user/RequestSessionForm.jsx |
+| C06 | Fatimah Bahri | ChatGPT | Improved service details request validation, including displaying insufficient-credit errors directly on the page. | src/pages/user/ServiceDetails.jsx |
+| C07 | Fatimah Bahri | ChatGPT | Removed obsolete front-end mock data after connecting the application to MongoDB and the Express API. | src/data/categories.js, src/data/messages.js, src/data/mockUsers.js, src/data/notifications.js, src/data/requests.js, src/data/reviews.js, src/data/services.js, src/data/transactions.js |
+| C08 | Fatimah Bahri | ChatGPT | Updated the README with the Phase 5 back-end setup, environment variables, project structure, team roles, and usage information. | README.md |
