@@ -1,0 +1,1634 @@
+{
+  "info": {
+    "name": "Skill Swap API",
+    "description": "Shared Postman collection for the Skill Swap back end. Set baseUrl, then run the requests from top to bottom: Register and Login save the tokens and IDs used by the later requests. Member A (token) is the teacher, member B (tokenB) is the student, adminToken is the admin. Before running Login (admin), type the admin password in the adminPassword variable's Current value; clear it before exporting.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "resetToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "userBId",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "serviceId",
+      "value": ""
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "rejectId",
+      "value": ""
+    },
+    {
+      "key": "cancelId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Server (Fatimah Bahri)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "200: { status: \"OK\" }, \"Server is running\"."
+          }
+        },
+        {
+          "name": "Unknown Route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/does-not-exist",
+            "description": "404: \"Route not found\" (the not-found handler)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth (Razan)",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Razan Test\",\n  \"email\": \"razan.test@email.com\",\n  \"password\": \"123456\",\n  \"confirmPassword\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "201: account created with the welcome credits. 400: invalid input. 409: email already registered."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) {",
+                  "  pm.collectionVariables.set('token', json.data.token);",
+                  "  pm.collectionVariables.set('userId', json.data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"razan.test@email.com\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "200: returns the token (saved automatically). 401: wrong email or password. 403: account suspended."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "200: the logged-in user. 401: no token or invalid token."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.resetToken) pm.collectionVariables.set('resetToken', json.data.resetToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"razan.test@email.com\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "description": "200: same message whether or not the email exists. Prototype: returns resetToken (saved automatically) instead of emailing it."
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"123456\",\n  \"confirmPassword\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/reset-password",
+            "description": "200: password changed. 400: token invalid or expired, or passwords do not match. (Sets the same password again, so Login still works the next time you run the collection.)"
+          }
+        },
+        {
+          "name": "Register (member B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Second member, used as the student in the Requests folder.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Omar Test\",\n  \"email\": \"omar.test@email.com\",\n  \"password\": \"123456\",\n  \"confirmPassword\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (member B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Saves tokenB.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"omar.test@email.com\",\n  \"password\": \"123456\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) {",
+                  "  pm.collectionVariables.set('tokenB', json.data.token);",
+                  "  pm.collectionVariables.set('userBId', json.data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Saves adminToken. Type the admin password in the adminPassword variable (Current value only, never commit it).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@skillswap.com\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) pm.collectionVariables.set('adminToken', json.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login (wrong password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "401: wrong email or password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"razan.test@email.com\",\n  \"password\": \"wrongpass\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (Razan)",
+      "item": [
+        {
+          "name": "Update My Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"headline\": \"Web design student\",\n  \"skills\": [\"Figma\", \"React\"],\n  \"wantsToLearn\": [\"Photography\"],\n  \"availability\": { \"Mon\": [\"6:00 PM\"] }\n}"
+            },
+            "url": "{{baseUrl}}/users/me",
+            "description": "200: profile updated. 400: invalid field. 401: not logged in."
+          }
+        },
+        {
+          "name": "View a Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "200: public profile (no email or credits). 400: invalid ID. 404: user not found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories (Layan Althagafi)",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories",
+            "description": "200: all categories with serviceCount. Public."
+          }
+        },
+        {
+          "name": "Add Category (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "description": "201: category added (saves categoryId). 409: already exists.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) pm.collectionVariables.set('categoryId', json.data.category.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Category (duplicate)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "description": "409: \"Category already exists.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"postman test\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Category (not admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "description": "403: admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hacking\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Category (too short)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "description": "400: \"Category name must be 2 to 40 characters.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Rename Category (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryId}}",
+            "description": "200: renamed; services in it are renamed too.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test Renamed\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settings (Layan Althagafi)",
+      "item": [
+        {
+          "name": "Get Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/settings",
+            "description": "200: welcomeCredits and creditsPerHour. Public."
+          }
+        },
+        {
+          "name": "Save Settings (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/settings",
+            "description": "200: settings saved.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"welcomeCredits\": 2,\n  \"creditsPerHour\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Save Settings (invalid)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/settings",
+            "description": "400: \"Credits per hour must be a whole number from 1 to 10.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"welcomeCredits\": 2,\n  \"creditsPerHour\": 0\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Services (Layan Alomari)",
+      "item": [
+        {
+          "name": "List Services",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/services?search=python&category=Programming",
+            "description": "200: active services with the provider's name, rating and reviewsCount. Public."
+          }
+        },
+        {
+          "name": "Add Service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/services",
+            "description": "201: service created; the server sets credits = hours × creditsPerHour (saves serviceId). 400: invalid field or unknown category. 401: no token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Python for Beginners\",\n  \"category\": \"Programming\",\n  \"durationHours\": 2,\n  \"description\": \"Learn Python basics: variables, loops and functions.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) pm.collectionVariables.set('serviceId', json.data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Service (invalid: short description)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/services",
+            "description": "400: \"The description must be 20 to 300 characters.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Python for Beginners\",\n  \"category\": \"Programming\",\n  \"durationHours\": 2,\n  \"description\": \"Too short\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Service (no token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/services",
+            "description": "401: \"Please log in to continue.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Python for Beginners\",\n  \"category\": \"Programming\",\n  \"durationHours\": 2,\n  \"description\": \"Learn Python basics: variables, loops and functions.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My Services",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/services/mine",
+            "description": "200: the logged-in member's services (not deleted)."
+          }
+        },
+        {
+          "name": "Get Service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/services/{{serviceId}}",
+            "description": "200: one active service. 400: invalid ID. 404: not found or not active."
+          }
+        },
+        {
+          "name": "Get Service (invalid ID)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/services/123",
+            "description": "400: \"Invalid service ID.\""
+          }
+        },
+        {
+          "name": "Edit Service",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/services/{{serviceId}}",
+            "description": "200: saved, price recalculated. 403: not the owner. 404: not found.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Python for Beginners\",\n  \"category\": \"Programming\",\n  \"durationHours\": 1,\n  \"description\": \"Learn Python basics: variables, loops and functions.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Edit Service (not the owner)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/services/{{serviceId}}",
+            "description": "403: \"You can only edit your own services.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Python for Beginners\",\n  \"category\": \"Programming\",\n  \"durationHours\": 2,\n  \"description\": \"Learn Python basics: variables, loops and functions.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Requests (Layan Alomari)",
+      "item": [
+        {
+          "name": "Send Request (member B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/requests",
+            "description": "201: status Pending, no credits move yet (saves requestId). 400: own service, not enough credits, past date or invalid link. 404: service not found.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\",\n  \"sessionAt\": \"2027-01-15T14:00:00.000Z\",\n  \"sessionType\": \"Online\",\n  \"meetingLink\": \"https://zoom.us/j/123456\",\n  \"message\": \"I'm free after 5 PM.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) pm.collectionVariables.set('requestId', json.data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Request (to reject)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/requests",
+            "description": "201: a second request, used to test Reject (saves rejectId).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\",\n  \"sessionAt\": \"2027-01-15T14:00:00.000Z\",\n  \"sessionType\": \"Online\",\n  \"meetingLink\": \"https://zoom.us/j/123456\",\n  \"message\": \"I'm free after 5 PM.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) pm.collectionVariables.set('rejectId', json.data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject (member A)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{rejectId}}/reject",
+            "description": "200: status Rejected; no credits move."
+          }
+        },
+        {
+          "name": "Reject again",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{rejectId}}/reject",
+            "description": "400: \"This request can no longer be rejected.\""
+          }
+        },
+        {
+          "name": "Send Request (to cancel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/requests",
+            "description": "201: a third request, used to test Cancel with a refund (saves cancelId).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\",\n  \"sessionAt\": \"2027-01-15T14:00:00.000Z\",\n  \"sessionType\": \"Online\",\n  \"meetingLink\": \"https://zoom.us/j/123456\",\n  \"message\": \"I'm free after 5 PM.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) pm.collectionVariables.set('cancelId', json.data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept (to cancel)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{cancelId}}/accept",
+            "description": "200: status Accepted; member B's credits are held."
+          }
+        },
+        {
+          "name": "Cancel (member B)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{cancelId}}/cancel",
+            "description": "200: status Cancelled; the held credits are refunded (\"... returned to your balance.\")."
+          }
+        },
+        {
+          "name": "Send Request (own service)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/requests",
+            "description": "400: \"You cannot request your own service.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\",\n  \"sessionAt\": \"2027-01-15T14:00:00.000Z\",\n  \"sessionType\": \"Online\",\n  \"meetingLink\": \"https://zoom.us/j/123456\",\n  \"message\": \"I'm free after 5 PM.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send Request (past date)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/requests",
+            "description": "400: \"Please choose a date and time in the future.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\",\n  \"sessionAt\": \"2020-01-01T10:00:00.000Z\",\n  \"sessionType\": \"Online\",\n  \"meetingLink\": \"https://zoom.us/j/123456\",\n  \"message\": \"I'm free after 5 PM.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send Request (In-person without location)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/requests",
+            "description": "400: \"Please enter where you will meet.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\",\n  \"sessionAt\": \"2027-01-15T14:00:00.000Z\",\n  \"sessionType\": \"In-person\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Received Requests (member A)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests?view=received",
+            "description": "200: requests for my services."
+          }
+        },
+        {
+          "name": "Sent Requests (member B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests?view=sent",
+            "description": "200: requests I sent."
+          }
+        },
+        {
+          "name": "Accept (wrong member)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/accept",
+            "description": "403: \"Only the teacher of this session can do this.\""
+          }
+        },
+        {
+          "name": "Accept (member A)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/accept",
+            "description": "200: status Accepted; member B's credits are held."
+          }
+        },
+        {
+          "name": "Accept again",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/accept",
+            "description": "400: \"This request can no longer be accepted.\""
+          }
+        },
+        {
+          "name": "Mark Done (member A)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/done",
+            "description": "200: status Awaiting confirmation."
+          }
+        },
+        {
+          "name": "Not Done Yet (member B)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/not-done",
+            "description": "200: back to Accepted; credits still held."
+          }
+        },
+        {
+          "name": "Mark Done again (member A)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/done",
+            "description": "200: status Awaiting confirmation."
+          }
+        },
+        {
+          "name": "Confirm (member B)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/confirm",
+            "description": "200: status Completed; held credits become spent and member A earns them."
+          }
+        },
+        {
+          "name": "Cancel (after completed)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/requests/{{requestId}}/cancel",
+            "description": "400: \"This request can no longer be cancelled.\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions (Layan Alomari)",
+      "item": [
+        {
+          "name": "Wallet (member A)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions",
+            "description": "200: balance, onHold and history (earned line after Confirm)."
+          }
+        },
+        {
+          "name": "Wallet (member B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions",
+            "description": "200: balance, onHold and history (welcome and spent lines)."
+          }
+        },
+        {
+          "name": "Wallet (no token)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/transactions",
+            "description": "401: \"Please log in to continue.\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reviews (Layan Alomari)",
+      "item": [
+        {
+          "name": "Add Review (member B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reviews",
+            "description": "201: review saved; only for a Completed session, once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"stars\": 5,\n  \"comment\": \"Very clear explanations!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Review again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reviews",
+            "description": "409: \"You already rated this session.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"stars\": 4\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Review (invalid stars)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reviews",
+            "description": "400: \"Please choose a rating from 1 to 5 stars.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"stars\": 7\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Review (not the student)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reviews",
+            "description": "403: \"Only the student of this session can rate it.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"stars\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "List Reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reviews?serviceId={{serviceId}}",
+            "description": "200: the service's reviews, newest first. Public."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages (Layan Althagafi)",
+      "item": [
+        {
+          "name": "Send Message (A to B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/messages",
+            "description": "201: message sent. 403: an account isn't active. 404: member not found.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toId\": \"{{userBId}}\",\n  \"text\": \"Hi! See you at the session.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send Message (empty)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/messages",
+            "description": "400: \"Write a message first.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toId\": \"{{userBId}}\",\n  \"text\": \"   \"\n}"
+            }
+          }
+        },
+        {
+          "name": "My Conversations (B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/messages/conversations",
+            "description": "200: conversations with the last message and unread count."
+          }
+        },
+        {
+          "name": "Unread Messages (B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/messages/unread-count",
+            "description": "200: number of unread messages."
+          }
+        },
+        {
+          "name": "Open Conversation (A with B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/messages/{{userBId}}",
+            "description": "200: the member and the messages, oldest first."
+          }
+        },
+        {
+          "name": "Mark Conversation Read (B)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/messages/{{userId}}/read",
+            "description": "200: messages from member A marked as read (userId = member A)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications (Layan Althagafi)",
+      "item": [
+        {
+          "name": "My Notifications (B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications?limit=10",
+            "description": "200: notifications and unreadCount (saves the first one's id)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success) pm.collectionVariables.set('notificationId', json.data.notifications[0] && json.data.notifications[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unread Count (B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/unread-count",
+            "description": "200: number of unread notifications."
+          }
+        },
+        {
+          "name": "Mark One Read (B)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
+            "description": "200: marked as read."
+          }
+        },
+        {
+          "name": "Mark One Read (not mine)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
+            "description": "403: \"You can only manage your own notifications.\""
+          }
+        },
+        {
+          "name": "Mark All Read (B)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/read-all",
+            "description": "200: all marked as read."
+          }
+        },
+        {
+          "name": "Delete Notification (B)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}",
+            "description": "200: deleted. 404: not found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin (Layan Althagafi)",
+      "item": [
+        {
+          "name": "Stats (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/stats",
+            "description": "200: totals for the admin dashboard."
+          }
+        },
+        {
+          "name": "Stats (not admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/stats",
+            "description": "403: admin only."
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users?search=test&status=Active",
+            "description": "200: members (not admins)."
+          }
+        },
+        {
+          "name": "Get User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userBId}}",
+            "description": "200: user, activeServices and completedSessions."
+          }
+        },
+        {
+          "name": "List All Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/requests?status=Completed",
+            "description": "200: every request on the site."
+          }
+        },
+        {
+          "name": "Adjust Balance (add)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userBId}}/balance",
+            "description": "200: balance updated; an admin line is added to the wallet.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5,\n  \"reason\": \"Postman test bonus\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Adjust Balance (amount 0)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userBId}}/balance",
+            "description": "400: \"Amount can't be 0.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0,\n  \"reason\": \"Nothing\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Suspend User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userBId}}/status",
+            "description": "200: suspended; their services are hidden.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Suspended\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (suspended member B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "403: account suspended.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"omar.test@email.com\",\n  \"password\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Activate User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userBId}}/status",
+            "description": "200: active again.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Active\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Delete Service",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/services/{{serviceId}}",
+            "description": "200: deleted (kept as Deleted because it has requests). 400 if it still has active requests. 403: not the owner."
+          }
+        },
+        {
+          "name": "Delete Category (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryId}}",
+            "description": "200: deleted. 400 if services still use it."
+          }
+        }
+      ]
+    }
+  ]
+}
