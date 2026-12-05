@@ -357,13 +357,277 @@ Response `200`:
 
 The public profile never includes the email, password or credits. Errors: `400` "Invalid user ID." · `404` "User not found."
 
-### Services, Requests and Wallet (Layan Alomari)
+### Services, Requests, Wallet and Reviews (Layan Alomari)
 
-_To be added: `/services`, `/requests`, `/transactions`._
+#### Services
 
-### Reviews (Fatimah Bahri)
+| Method | Route | Access | Description |
+|---|---|---|---|
+| GET | `/services?search=&category=` | Public | Active services, newest first |
+| GET | `/services/mine` | Logged in | My services (not deleted) |
+| GET | `/services/:id` | Public | One active service |
+| POST | `/services` | Logged in | Add a service |
+| PUT | `/services/:id` | Logged in (owner) | Edit my service |
+| DELETE | `/services/:id` | Logged in (owner) | Delete my service |
 
-_To be added: `/reviews`._
+The server sets the price: `credits = durationHours × creditsPerHour` (from the admin settings). Every service in a response includes its average `rating` and `reviewsCount`.
+
+#### GET `/services?search=python&category=Programming`
+
+`search` matches the title, description, category or the provider's name (not case-sensitive). Both query values are optional.
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b13a1c2b5e4a4fad3a33c01",
+      "title": "Python for Beginners",
+      "category": "Programming",
+      "providerId": { "_id": "6b12fc9cb5e4a4fad3a33b7c", "name": "Razan Test" },
+      "durationHours": 2,
+      "credits": 2,
+      "description": "Learn Python basics: variables, loops and functions.",
+      "status": "Active",
+      "rating": 4.5,
+      "reviewsCount": 2
+    }
+  ],
+  "message": "Services loaded."
+}
+```
+
+`GET /services/mine` and `GET /services/:id` return services in the same format. Errors for `/:id`: `400` "Invalid service ID." · `404` "Service not found."
+
+#### POST `/services`
+
+Header: `Authorization: Bearer <token>`
+
+Request:
+
+```json
+{
+  "title": "Python for Beginners",
+  "category": "Programming",
+  "durationHours": 2,
+  "description": "Learn Python basics: variables, loops and functions."
+}
+```
+
+Rules: `title` 3–60 characters · `category` one of the admin's categories · `durationHours` whole number 1–8 · `description` 20–300 characters.
+
+Response `201`: `{ "success": true, "data": { "_id": "...", "title": "Python for Beginners", "credits": 2, "status": "Active", ... }, "message": "\"Python for Beginners\" was added to your services." }`
+
+Errors: `400` "The description must be 20 to 300 characters." · `400` "Please choose a category from the list." · `401` "Please log in to continue."
+
+#### PUT `/services/:id`
+
+Same request and rules as POST. The price is recalculated; requests that were already sent keep their old price.
+
+Response `200`: the updated service, message "Your changes were saved."
+
+Errors: `403` "You can only edit your own services." · `404` "Service not found."
+
+#### DELETE `/services/:id`
+
+A service with old requests is kept with status `Deleted` (so those requests still show it); a service with no requests is removed.
+
+Response `200`: `{ "success": true, "data": null, "message": "\"Python for Beginners\" was deleted." }`
+
+Errors: `400` "This service has active requests. Complete or reject them before deleting it." · `403` "You can only delete your own services."
+
+#### Requests
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| GET | `/requests?view=sent` or `?view=received` | Logged in | Requests I sent (default) or received |
+| POST | `/requests` | Logged in | Send a request |
+| PATCH | `/requests/:id/accept` | Teacher | Accept: the student's credits are held |
+| PATCH | `/requests/:id/reject` | Teacher | Reject: no credits move |
+| PATCH | `/requests/:id/cancel` | Student | Cancel: held credits are refunded |
+| PATCH | `/requests/:id/done` | Teacher | Mark the session as done |
+| PATCH | `/requests/:id/confirm` | Student | Confirm: the teacher receives the credits |
+| PATCH | `/requests/:id/not-done` | Student | The session didn't happen yet |
+
+How the status and credits change:
+
+| Step | Status after | Credits |
+|---|---|---|
+| Send | `Pending` | Nothing moves yet |
+| Accept | `Accepted` | Taken from the student's balance and held |
+| Reject | `Rejected` | Nothing moves |
+| Cancel | `Cancelled` | If it was `Accepted`, the held credits are refunded |
+| Mark done | `Awaiting confirmation` | Still held |
+| Confirm | `Completed` | Held credits become `spent`; the teacher `earned` them |
+| Not done | `Accepted` | Still held |
+
+If the student doesn't reply within 48 hours of "Mark done", the session is confirmed automatically the next time either member loads their requests or wallet. Steps that move credits run in a MongoDB transaction, so the balance, the wallet history and the status are saved together, and a step can't run twice. Each step sends a notification to the other member.
+
+#### GET `/requests?view=received`
+
+Header: `Authorization: Bearer <token>`
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b13b2d3b5e4a4fad3a33c07",
+      "serviceId": { "_id": "6b13a1c2b5e4a4fad3a33c01", "title": "Python for Beginners", "category": "Programming", "durationHours": 2 },
+      "seekerId": { "_id": "6b13a0f1b5e4a4fad3a33bb2", "name": "Omar Test" },
+      "providerId": { "_id": "6b12fc9cb5e4a4fad3a33b7c", "name": "Razan Test" },
+      "credits": 2,
+      "status": "Pending",
+      "sessionAt": "2027-01-15T14:00:00.000Z",
+      "sessionType": "Online",
+      "meetingLink": "https://zoom.us/j/123456",
+      "location": "",
+      "message": "I'm free after 5 PM.",
+      "rated": false
+    }
+  ],
+  "message": "Requests loaded."
+}
+```
+
+Errors: `400` "view must be sent or received."
+
+#### POST `/requests`
+
+Header: `Authorization: Bearer <token>`
+
+Request:
+
+```json
+{
+  "serviceId": "6b13a1c2b5e4a4fad3a33c01",
+  "sessionAt": "2027-01-15T14:00:00.000Z",
+  "sessionType": "Online",
+  "meetingLink": "https://zoom.us/j/123456",
+  "message": "I'm free after 5 PM."
+}
+```
+
+Rules: `sessionAt` a future ISO date · `sessionType` `Online` (default) or `In-person` · `meetingLink` required for Online, must start with `http://` or `https://` · `location` required for In-person · `message` optional, up to 300 characters.
+
+Response `201`: the new request with status `Pending`, message "Request sent! The provider will be notified."
+
+Errors: `400` "You cannot request your own service." · `400` "Not enough Time Credits." · `400` "Please choose a date and time in the future." · `400` "Please enter where you will meet." · `404` "Service not found."
+
+#### PATCH `/requests/:id/accept` (and the other steps)
+
+Header: `Authorization: Bearer <token>` · no body.
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": { "_id": "6b13b2d3b5e4a4fad3a33c07", "status": "Accepted", "credits": 2, "...": "..." },
+  "message": "Request accepted. The credits are now held until the session is done."
+}
+```
+
+Other messages: reject "Request rejected." · cancel "Request cancelled. 2 credits returned to your balance." · done "Marked as done. Omar Test will be asked to confirm it." · confirm "Thanks for confirming! 2 credits sent to Razan Test." · not-done "Okay, the session is back to Accepted and your credits are still held."
+
+Errors: `403` "Only the teacher of this session can do this." (or "…the student…") · `400` "This request can no longer be accepted." (wrong status, e.g. accepting twice) · `400` "Omar Test no longer has enough credits for this request." · `400` "This session was marked as done. Confirm it, or tell us it didn't happen." (cancel) · `404` "Request not found."
+
+#### Wallet
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| GET | `/transactions` | Logged in | My balance, credits on hold and credit history |
+
+#### GET `/transactions`
+
+Header: `Authorization: Bearer <token>`
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "balance": 0,
+    "onHold": 2,
+    "transactions": [
+      {
+        "_id": "6b13c3e4b5e4a4fad3a33c11",
+        "type": "held",
+        "amount": -2,
+        "requestId": { "_id": "6b13b2d3b5e4a4fad3a33c07", "serviceId": { "_id": "6b13a1c2b5e4a4fad3a33c01", "title": "Python for Beginners" } },
+        "description": "Held for Python for Beginners with Razan Test",
+        "createdAt": "2026-12-05T09:30:00.000Z"
+      },
+      {
+        "_id": "6b13a0f1b5e4a4fad3a33c10",
+        "type": "welcome",
+        "amount": 2,
+        "requestId": null,
+        "description": "Welcome credits",
+        "createdAt": "2026-12-04T17:50:00.000Z"
+      }
+    ]
+  },
+  "message": "Wallet loaded."
+}
+```
+
+Transaction types: `welcome`, `earned`, `spent`, `held`, `refunded`, `admin`. A negative `amount` means credits left the balance. `onHold` is the total held for my requests that are `Accepted` or `Awaiting confirmation`.
+
+Errors: `401` "Please log in to continue."
+
+#### Reviews
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| GET | `/reviews?serviceId=` | Public | A service's reviews, newest first |
+| POST | `/reviews` | Student | Rate a completed session (once) |
+
+#### GET `/reviews?serviceId=6b13a1c2b5e4a4fad3a33c01`
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b13d4f5b5e4a4fad3a33c21",
+      "requestId": "6b13b2d3b5e4a4fad3a33c07",
+      "serviceId": "6b13a1c2b5e4a4fad3a33c01",
+      "reviewerId": { "_id": "6b13a0f1b5e4a4fad3a33bb2", "name": "Omar Test" },
+      "providerId": "6b12fc9cb5e4a4fad3a33b7c",
+      "stars": 5,
+      "comment": "Very clear explanations!",
+      "createdAt": "2027-01-15T17:00:00.000Z"
+    }
+  ],
+  "message": "Reviews loaded."
+}
+```
+
+Errors: `400` "Invalid service ID."
+
+#### POST `/reviews`
+
+Header: `Authorization: Bearer <token>`
+
+Request:
+
+```json
+{ "requestId": "6b13b2d3b5e4a4fad3a33c07", "stars": 5, "comment": "Very clear explanations!" }
+```
+
+Rules: `stars` whole number 1–5 · `comment` optional, up to 300 characters. Only the student of a `Completed` session can rate it, once. The teacher gets a notification.
+
+Response `201`: the new review, message "Thank you! Your rating has been submitted."
+
+Errors: `400` "Please choose a rating from 1 to 5 stars." · `400` "You can only rate a completed session." · `403` "Only the student of this session can rate it." · `404` "Request not found." · `409` "You already rated this session."
 
 ### Categories, Admin, Messages and Notifications (Layan Althagafi)
 
@@ -477,8 +741,8 @@ SWE363-T16-Project-SkillSwap/
 
 | Member | Phase 4 (Front-End) | Phase 5 (Back-End) |
 |--------|---------------------|--------------------|
-| Layan Alomari | Shared app state (AppContext), shared components and routing, user dashboard, My Services, Requests, Profile, Wallet, Messages and Notifications, integration | Service, request and transaction APIs; API client and AppContext integration; dashboard, My Services, Requests, Wallet, Messages and Notifications |
-| Fatimah Bahri | Home, How It Works, Browse services, Service Details and the request service flow | Express server setup, MongoDB Atlas connection, CORS, error handling, environment configuration, seed script and reviews; Home, Browse, Service Details and request flow |
+| Layan Alomari | Shared app state (AppContext), shared components and routing, user dashboard, My Services, Requests, Profile, Wallet, Messages and Notifications, integration | Service, request and transaction and review APIs; API client and AppContext integration; dashboard, My Services, Requests, Wallet, Messages and Notifications |
+| Fatimah Bahri | Home, How It Works, Browse services, Service Details and the request service flow | Express server setup, MongoDB Atlas connection, CORS, error handling, environment configuration, seed script; Home, Browse, Service Details and request flow |
 | Layan Althagafi | Admin pages: dashboard, users, user details, adjust balance, requests, categories, credit settings and admin account | Category, settings, admin, message and notification APIs; admin pages |
 | Razan Almubarak | Project setup, authentication pages (Login, Register, Forgot Password, Reset Password), shared auth components and README | Authentication and user APIs (register, login, me, forgot and reset password, profile), auth middleware (`protect`, `adminOnly`, `validate`); Login, Register, Forgot, Reset and Edit Profile pages; Postman collection; README |
 
