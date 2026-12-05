@@ -17,14 +17,17 @@ function ServiceDetails() {
 
   const [showLoginRequired, setShowLoginRequired] = useState(false);
   const [showRequestForm, setShowRequestForm] = useState(false);
+  const [creditError, setCreditError] = useState("");
 
   const isLoggedIn = Boolean(currentUser);
   const credits = currentUser?.credits ?? 0;
 
-  const found = getService(Number(id));
+  const found = getService(id);
   const service = found?.status === "Active" ? found : null;
   const provider = service && getUser(service.providerId);
-  const serviceReviews = reviews.filter((r) => r.serviceId === service?.id);
+  const serviceReviews = reviews.filter(
+    (review) => review.serviceId === service?.id
+  );
   const isOwn = currentUser?.id === service?.providerId;
 
   if (!service) {
@@ -51,13 +54,17 @@ function ServiceDetails() {
   }
 
   const handleRequest = () => {
+    setCreditError("");
+
     if (!isLoggedIn) {
       setShowLoginRequired(true);
       return;
     }
 
     if (credits < service.credits) {
-      alert("You do not have enough credits.");
+      setCreditError(
+        `You need ${service.credits} credits for this service, but you have ${credits}.`
+      );
       return;
     }
 
@@ -111,30 +118,40 @@ function ServiceDetails() {
 
               <p className="mt-3 text-sm text-brand">
                 {service.reviewsCount > 0
-                  ? `⭐ ${service.rating.toFixed(1)} (${service.reviewsCount} ${service.reviewsCount === 1 ? "review" : "reviews"})`
+                  ? `⭐ ${service.rating.toFixed(1)} (${service.reviewsCount} ${
+                      service.reviewsCount === 1 ? "review" : "reviews"
+                    })`
                   : "⭐ New"}
               </p>
             </div>
 
-            {/* Reviews */}
             <div className="mt-8 border-t border-brand-light pt-6">
               <h2 className="font-bold text-stone-900">Reviews</h2>
 
               {serviceReviews.length === 0 ? (
-                <p className="mt-2 text-sm text-stone-600">No reviews yet.</p>
+                <p className="mt-2 text-sm text-stone-600">
+                  No reviews yet.
+                </p>
               ) : (
                 <ul className="mt-3 space-y-4">
-                  {serviceReviews.map((r) => (
-                    <li key={r.id} className="text-sm">
+                  {serviceReviews.map((review) => (
+                    <li key={review.id} className="text-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Stars value={r.stars} size={14} />
+                        <Stars value={review.stars} size={14} />
+
                         <span className="font-semibold text-stone-900">
-                          {getUser(r.reviewerId)?.name}
+                          {getUser(review.reviewerId)?.name}
                         </span>
-                        <span className="text-xs text-stone-500">{r.date}</span>
+
+                        <span className="text-xs text-stone-500">
+                          {review.date}
+                        </span>
                       </div>
-                      {r.comment && (
-                        <p className="mt-1 leading-6 text-stone-600">{r.comment}</p>
+
+                      {review.comment && (
+                        <p className="mt-1 leading-6 text-stone-600">
+                          {review.comment}
+                        </p>
                       )}
                     </li>
                   ))}
@@ -151,20 +168,30 @@ function ServiceDetails() {
             <div className="mt-5 space-y-4 text-sm text-stone-600">
               <div className="flex justify-between">
                 <span>Duration</span>
+
                 <span className="font-semibold text-stone-900">
-                  {service.durationHours} {service.durationHours === 1 ? "hour" : "hours"}
+                  {service.durationHours}{" "}
+                  {service.durationHours === 1 ? "hour" : "hours"}
                 </span>
               </div>
 
               <div className="flex justify-between">
                 <span>Cost</span>
+
                 <span className="font-semibold text-brand">
-                  {service.credits} {service.credits === 1 ? "Credit" : "Credits"}
+                  {service.credits}{" "}
+                  {service.credits === 1 ? "Credit" : "Credits"}
                 </span>
               </div>
 
               {isLoggedIn && <CreditsBadge credits={credits} />}
             </div>
+
+            {creditError && (
+              <p className="mt-4 text-sm font-semibold text-red-600">
+                {creditError}
+              </p>
+            )}
 
             {isOwn ? (
               <button
