@@ -83,12 +83,12 @@ export default function EditProfile() {
     return e;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length) return setSaveError("Please fix the highlighted fields.");
-    const result = updateProfile({
+    const result = await updateProfile({
       name: form.name.trim(),
       headline: form.headline.trim(),
       bio: form.bio.trim(),
