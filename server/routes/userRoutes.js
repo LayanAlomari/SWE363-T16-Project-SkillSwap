@@ -15,8 +15,9 @@ router.put(
     body("headline").optional().isString().isLength({ max: 100 }).withMessage("Headline must be under 100 characters."),
     body("bio").optional().isString().isLength({ max: 500 }).withMessage("Bio must be under 500 characters."),
     body("skills").optional().isArray().withMessage("Skills must be a list."),
+    body("wantsToLearn").optional().isArray().withMessage("Wants to learn must be a list."),
     body("languages").optional().isArray().withMessage("Languages must be a list."),
-    body("availability").optional().isString().withMessage("Availability must be text."),
+    body("availability").optional().isObject().withMessage("Availability must be an object."),
   ],
   validate,
   updateMe

@@ -14,8 +14,9 @@ const userSchema = new mongoose.Schema(
     headline: { type: String, trim: true, default: "" },
     bio: { type: String, trim: true, default: "" },
     skills: { type: [String], default: [] },
+    wantsToLearn: { type: [String], default: [] },
     languages: { type: [String], default: [] },
-    availability: { type: String, trim: true, default: "" },
+    availability: { type: Object, default: {} }, // one entry per day, e.g. { Mon: ["6:00 PM"] }
     joined: { type: Date, default: Date.now },
 
     // Password reset (prototype: token is returned instead of emailed)

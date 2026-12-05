@@ -24,6 +24,7 @@ const safeUser = (user) => ({
   headline: user.headline,
   bio: user.bio,
   skills: user.skills,
+  wantsToLearn: user.wantsToLearn,
   languages: user.languages,
   availability: user.availability,
   joined: user.joined,

@@ -6,19 +6,21 @@ import SuccessBox from "../../components/auth/SuccessBox";
 import { useApp } from "../../context/AppContext";
 
 export default function ResetPassword() {
-  const { users, updateUser } = useApp();
+  const { resetPassword } = useApp();
   const [searchParams] = useSearchParams();
-  const email = searchParams.get("email") || ""; // comes from the reset link
-  const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+  const token = searchParams.get("token") || ""; // comes from the reset link
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
+  // Sends the token and the new password to the server (POST /api/auth/reset-password through AppContext).
+  // The server checks that the token is valid and not expired, then saves the new password.
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!user) {
+    if (!token) {
       setError("This reset link is not valid. Please request a new one.");
       return;
     }
@@ -34,7 +36,16 @@ export default function ResetPassword() {
       setError("Passwords do not match.");
       return;
     }
-    updateUser(user.id, { password: newPassword });
+
+    setLoading(true);
+    const result = await resetPassword(token, newPassword);
+    setLoading(false);
+
+    if (!result.ok) {
+      setError(result.error || "Something went wrong. Please try again.");
+      return;
+    }
+    setError("");
     setDone(true);
   }
 
@@ -66,8 +77,15 @@ export default function ResetPassword() {
           <FormInput label="Confirm New Password" id="confirmPassword" type="password" value={confirmPassword} onChange={setConfirmPassword} placeholder="Confirm New Password......" autoComplete="new-password" />
         </div>
 
-        {error && <p className="font-semibold text-red-600">{error}</p>}
-        {!user && !error && (
+        {error && (
+          <p className="font-semibold text-red-600">
+            {error}{" "}
+            {error.includes("link") && (
+              <Link to="/forgot-password" className="underline">Request a new one</Link>
+            )}
+          </p>
+        )}
+        {!token && !error && (
           <p className="font-semibold text-red-600">
             This reset link is not valid.{" "}
             <Link to="/forgot-password" className="underline">Request a new one</Link>
@@ -80,9 +98,10 @@ export default function ResetPassword() {
           </Link>
           <button
             type="submit"
-            className="w-full rounded-full bg-brand px-6 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark sm:w-auto"
+            disabled={loading}
+            className="w-full rounded-full bg-brand px-6 py-2.5 text-lg font-semibold text-white hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
           >
-            Reset Password
+            {loading ? "Resetting..." : "Reset Password"}
           </button>
         </div>
       </form>
