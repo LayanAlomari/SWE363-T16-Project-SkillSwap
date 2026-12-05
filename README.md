@@ -1,10 +1,10 @@
 # Skill Swap – Skill-Swap Barter Board
 
-**SWE 363 – Web Engineering · Team 16 · Phase 4 (Front-End)**
+**SWE 363 – Web Engineering · Team 16 · Phase 5 (Back-End)**
 
 Skill Swap is a platform where members trade skills instead of money. A member offers a service (for example, "I'll explain algorithms for one hour") and gets help from another member in return (for example, "UI design review" or "video editing"). Every hour of help earns **Time Credits**, and members spend those credits to request help from others.
 
-This repository contains the full Skill Swap application, including a React front end and a Node.js/Express back end connected to MongoDB Atlas.
+This repository contains the full Skill Swap application: a React front end and a Node.js/Express back end connected to MongoDB Atlas.
 
 - **Figma design (view only):** https://www.figma.com/design/PULbcpnYm7mu9WqVJTsveO/SWE363
 - **Figma prototype:** https://www.figma.com/proto/PULbcpnYm7mu9WqVJTsveO/SWE363?node-id=7-70&starting-point-node-id=7%3A70
@@ -24,7 +24,7 @@ This repository contains the full Skill Swap application, including a React fron
 - Request a service (online or in person, with date and time)
 - Requests: accept, reject, cancel, confirm a completed session and rate it
 - Wallet with credit balance and credit history
-- Profile and edit profile (skills, languages, availability), public member profiles
+- Profile and edit profile (skills, wants to learn, languages, availability), public member profiles
 - Messages and notifications
 
 **Admin**
@@ -40,6 +40,8 @@ All pages are responsive and work on desktop and mobile.
 
 ## Tech Stack and Dependencies
 
+**Front end**
+
 | Tool | Purpose |
 |------|---------|
 | [React 18](https://react.dev/) | UI library |
@@ -48,7 +50,22 @@ All pages are responsive and work on desktop and mobile.
 | [Tailwind CSS 4](https://tailwindcss.com/) | Styling |
 | [lucide-react](https://lucide.dev/) | Icons |
 
-The exact versions are listed in `package.json`.
+**Back end**
+
+| Tool | Purpose |
+|------|---------|
+| [Node.js](https://nodejs.org/) | JavaScript runtime |
+| [Express 5](https://expressjs.com/) | Web framework and REST API |
+| [MongoDB Atlas](https://www.mongodb.com/atlas) | Cloud database |
+| [Mongoose](https://mongoosejs.com/) | MongoDB models and queries |
+| [bcryptjs](https://www.npmjs.com/package/bcryptjs) | Password hashing |
+| [jsonwebtoken](https://www.npmjs.com/package/jsonwebtoken) | Login tokens (JWT) |
+| [express-validator](https://express-validator.github.io/) | Input validation |
+| [cors](https://www.npmjs.com/package/cors) | Allows the front end to call the API |
+| [dotenv](https://www.npmjs.com/package/dotenv) | Loads environment variables |
+| nodemon (dev) | Restarts the server on changes |
+
+The exact versions are listed in `package.json` and `server/package.json`.
 
 ---
 
@@ -58,38 +75,21 @@ The exact versions are listed in `package.json`.
 - [Node.js](https://nodejs.org/) version 18 or newer (the LTS version is recommended)
 - npm (installed with Node.js)
 - Git
+- A MongoDB Atlas connection string (shared privately by the team, never committed)
 
-### Steps
+### 1. Clone the repository
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/LayanAlomari/SWE363-T16-Project-SkillSwap.git
-   cd SWE363-T16-Project-SkillSwap
-   ```
+```bash
+git clone https://github.com/LayanAlomari/SWE363-T16-Project-SkillSwap.git
+cd SWE363-T16-Project-SkillSwap
+```
 
-2. **Install the dependencies**
-   ```bash
-   npm install
-   ```
+### 2. Set up and run the back end
 
-3. **Start the development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open the app** at the address shown in the terminal, usually http://localhost:5173
-
-### Other commands
-
-| Command | What it does |
-|---------|--------------|
-| `npm run dev` | Starts the development server |
-| `npm run build` | Builds the production version into the `dist` folder |
-| `npm run preview` | Serves the production build locally |
-
-### Environment variables
-
-The back end uses environment variables stored in `server/.env`.
+```bash
+cd server
+npm install
+```
 
 Create `server/.env` based on `server/.env.example`:
 
@@ -98,6 +98,52 @@ PORT=5000
 MONGO_URI=your_mongodb_atlas_connection_string
 JWT_SECRET=your_jwt_secret
 ADMIN_PASSWORD=your_admin_password
+```
+
+| Variable | Description |
+|----------|-------------|
+| `PORT` | Port the API runs on (default 5000) |
+| `MONGO_URI` | MongoDB Atlas connection string |
+| `JWT_SECRET` | Secret used to sign login tokens |
+| `ADMIN_PASSWORD` | Password for the admin account created by the seed script |
+
+`.env` is listed in `.gitignore` and must never be pushed.
+
+Load the starting data once (skill categories and the admin account). It is safe to run again; it skips what already exists:
+
+```bash
+npm run seed
+```
+
+Start the server:
+
+```bash
+npm run dev
+```
+
+The terminal should show `Server running on port 5000` and `MongoDB connected`. You can check it at http://localhost:5000/api/health.
+
+### 3. Run the front end
+
+Open a second terminal in the project root:
+
+```bash
+npm install
+npm run dev
+```
+
+Open the app at the address shown in the terminal, usually http://localhost:5173. Keep the back-end server running.
+
+### Other commands
+
+| Command | Folder | What it does |
+|---------|--------|--------------|
+| `npm run dev` | root | Starts the front end |
+| `npm run build` | root | Builds the production front end into `dist` |
+| `npm run preview` | root | Serves the production build locally |
+| `npm run dev` | `server` | Starts the API with nodemon |
+| `npm start` | `server` | Starts the API with node |
+| `npm run seed` | `server` | Adds the categories and the admin account |
 
 ---
 
@@ -107,21 +153,15 @@ ADMIN_PASSWORD=your_admin_password
 
 | Email | Password | Notes |
 | --- | --- | --- |
-| sara@email.com | sara123 | Best account for trying the user features: has services and both sent and received requests, 5 credits |
-| ahmed@email.com | ahmed123 | 12 credits |
-| mohammed@email.com | mohammed123 | Has an accepted request waiting |
-| nora@email.com | nora123 | New member, 2 credits |
-| fatimah@example.com | fatimah123 | 2 credits |
-| najlaa@email.com | najlaa123 | Suspended: shows the "account has been suspended" message |
-| admin@skillswap.com | admin123 | Admin account |
+| admin@skillswap.com | The `ADMIN_PASSWORD` from `server/.env` | Admin account, created by `npm run seed` |
 
-You can also create a new account from **Sign Up**.
+Create a member account from **Sign Up**: every new member receives the welcome Time Credits set by the admin (2 by default). To try requests, create two accounts: one offers a service and the other requests it.
 
 ### Example walkthrough
 
 1. Open the home page and click **Browse** to search the available services.
 2. Open a service and click **Request**. As a visitor you will be asked to log in.
-3. Log in as `sara@email.com` and request the service, choosing online or in person and a date and time.
+3. Log in as a member and request the service, choosing online or in person and a date and time.
 4. Log out, log in as the service provider, and accept the request from **Requests**.
 5. After the session, the provider marks it as done, then the member who requested it confirms and rates it. The held Time Credits move to the provider and appear in the **Wallet**.
 6. Log in as `admin@skillswap.com` to manage users, requests, categories and the Time Credit settings.
@@ -129,7 +169,205 @@ You can also create a new account from **Sign Up**.
 
 ### About the data
 
-Application data is stored in MongoDB Atlas. The front end communicates with the Express API, while only the authentication token is stored locally in the browser.
+Application data is stored in MongoDB Atlas. The front end calls the Express API through `src/api/client.js`, and only the login token is stored in the browser.
+
+### Testing the API
+
+All endpoints can be tested with the shared Postman collection in `server/postman/SkillSwap.postman_collection.json`. Import it into Postman, run **Login** first, and the token is saved automatically for the protected requests.
+
+---
+
+## API Documentation
+
+**Base URL:** `http://localhost:5000/api`
+
+Every response uses the same format:
+
+```json
+{ "success": true, "data": { }, "message": "..." }
+```
+
+Protected routes need the login token in the header:
+
+```
+Authorization: Bearer <token>
+```
+
+**Status codes:** `200` OK, `201` created, `400` bad input, `401` not logged in, `403` not allowed or suspended, `404` not found, `409` duplicate, `500` server error.
+
+### Auth (Razan Almubarak)
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Create an account and receive the welcome credits |
+| POST | `/auth/login` | Public | Log in and get a token |
+| GET | `/auth/me` | Logged in | Get the current user |
+| POST | `/auth/forgot-password` | Public | Request a password reset token |
+| POST | `/auth/reset-password` | Public | Set a new password with the reset token |
+
+#### POST `/auth/register`
+
+Request:
+
+```json
+{
+  "name": "Razan Test",
+  "email": "razan.test@email.com",
+  "password": "123456",
+  "confirmPassword": "123456"
+}
+```
+
+Response `201`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "6b12fc9cb5e4a4fad3a33b7c",
+      "name": "Razan Test",
+      "email": "razan.test@email.com",
+      "role": "user",
+      "status": "Active",
+      "credits": 2
+    }
+  },
+  "message": "Account created successfully! You have received 2 Time Credits."
+}
+```
+
+The starting credits come from the admin settings (`welcomeCredits`) and are recorded in the Wallet history as "Welcome credits".
+
+Errors: `400` "Passwords do not match." · `400` "Please enter a valid email address." · `409` "This email address is already registered."
+
+#### POST `/auth/login`
+
+Request:
+
+```json
+{ "email": "razan.test@email.com", "password": "123456" }
+```
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": { "id": "6b12fc9cb5e4a4fad3a33b7c", "name": "Razan Test", "role": "user", "status": "Active", "credits": 2 }
+  },
+  "message": "Login successful! Welcome back to Skill Swap."
+}
+```
+
+The token lasts 7 days. Errors: `401` "Invalid email or password." · `403` "Your account has been suspended."
+
+#### GET `/auth/me`
+
+Header: `Authorization: Bearer <token>`
+
+Response `200`: `{ "success": true, "data": { "user": { ... } }, "message": "" }`
+
+Errors: `401` "Please log in to continue." · `401` "Invalid or expired token."
+
+#### POST `/auth/forgot-password`
+
+Request:
+
+```json
+{ "email": "razan.test@email.com" }
+```
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": { "resetToken": "f2437152f77495a60068d4e53e38ae51b6dd6541" },
+  "message": "If an account exists with this email, password reset instructions have been sent."
+}
+```
+
+This is a prototype, so no real email is sent: the reset token is returned so the Forgot Password page can open the Reset Password page. The token is valid for 15 minutes. The message is the same whether or not the email exists, for privacy.
+
+#### POST `/auth/reset-password`
+
+Request:
+
+```json
+{ "token": "f2437152f77495a60068d4e53e38ae51b6dd6541", "password": "newpass1", "confirmPassword": "newpass1" }
+```
+
+Response `200`: `{ "success": true, "data": null, "message": "Your password has been reset successfully." }`
+
+Errors: `400` "This reset link is invalid or has expired." (also when the same token is used twice) · `400` "Passwords do not match."
+
+### Users (Razan Almubarak)
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| PUT | `/users/me` | Logged in | Update my profile |
+| GET | `/users/:id` | Public | View a member's public profile |
+
+#### PUT `/users/me`
+
+Header: `Authorization: Bearer <token>`
+
+Request (send only the fields you change):
+
+```json
+{
+  "headline": "Web design student",
+  "skills": ["Figma", "React"],
+  "wantsToLearn": ["Photography"],
+  "availability": { "Mon": ["6:00 PM"] }
+}
+```
+
+Editable fields: `name`, `headline`, `bio`, `skills`, `wantsToLearn`, `languages`, `availability`.
+
+Response `200`: `{ "success": true, "data": { "user": { ... } }, "message": "Profile updated successfully." }`
+
+Errors: `400` "Skills must be a list." · `400` "Availability must be an object." · `401` "Please log in to continue."
+
+#### GET `/users/:id`
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "6b12fc9cb5e4a4fad3a33b7c",
+      "name": "Razan Test",
+      "headline": "Web design student",
+      "skills": ["Figma", "React"],
+      "wantsToLearn": ["Photography"],
+      "languages": [],
+      "availability": { "Mon": ["6:00 PM"] },
+      "joined": "2026-12-04T17:47:08.516Z"
+    }
+  },
+  "message": ""
+}
+```
+
+The public profile never includes the email, password or credits. Errors: `400` "Invalid user ID." · `404` "User not found."
+
+### Services, Requests and Wallet (Layan Alomari)
+
+_To be added: `/services`, `/requests`, `/transactions`._
+
+### Reviews (Fatimah Bahri)
+
+_To be added: `/reviews`._
+
+### Categories, Admin, Messages and Notifications (Layan Althagafi)
+
+_To be added: `/categories`, `/admin`, `/messages`, `/notifications`._
 
 ---
 
@@ -231,28 +469,19 @@ SWE363-T16-Project-SkillSwap/
         ├── admin/
         ├── Messages.jsx
         └── Notifications.jsx
-
----
-
-## Team Members and Roles 
-
-| Member | Role |
-|--------|------|
-| Layan Alomari | Shared app state and data (AppContext), shared components and routing, user dashboard, My Services, Requests, Profile, Wallet, Messages and Notifications, integration |
-| Fatimah Bahri | Home, How It Works, Browse services, Service Details and the request service flow |
-| Layan Althagafi | Admin pages: dashboard, users, user details, adjust balance, requests, categories, credit settings and admin account |
-| Razan Almubarak | Project setup, authentication pages (Login, Register, Forgot Password, Reset Password), shared auth components and README |
+```
 
 ---
 
 ## Team Members and Roles
 
-| Member | Role |
-|--------|------|
-| Layan Alomari | Service, request and transaction APIs; shared app state and API integration; dashboard, My Services, Requests, Profile, Wallet, Messages and Notifications |
-| Fatimah Bahri | Express server setup, MongoDB Atlas connection, CORS, centralized error handling, environment configuration, seed script and reviews; Home, Browse, Service Details and request service flow |
-| Layan Althagafi | Category, settings, admin, message and notification APIs; admin dashboard, users, requests, categories, credit settings and admin account |
-| Razan Almubarak | Authentication and user APIs; Login, Register, Forgot Password, Reset Password, profile and authentication components |
+| Member | Phase 4 (Front-End) | Phase 5 (Back-End) |
+|--------|---------------------|--------------------|
+| Layan Alomari | Shared app state (AppContext), shared components and routing, user dashboard, My Services, Requests, Profile, Wallet, Messages and Notifications, integration | Service, request and transaction APIs; API client and AppContext integration; dashboard, My Services, Requests, Wallet, Messages and Notifications |
+| Fatimah Bahri | Home, How It Works, Browse services, Service Details and the request service flow | Express server setup, MongoDB Atlas connection, CORS, error handling, environment configuration, seed script and reviews; Home, Browse, Service Details and request flow |
+| Layan Althagafi | Admin pages: dashboard, users, user details, adjust balance, requests, categories, credit settings and admin account | Category, settings, admin, message and notification APIs; admin pages |
+| Razan Almubarak | Project setup, authentication pages (Login, Register, Forgot Password, Reset Password), shared auth components and README | Authentication and user APIs (register, login, me, forgot and reset password, profile), auth middleware (`protect`, `adminOnly`, `validate`); Login, Register, Forgot, Reset and Edit Profile pages; Postman collection; README |
+
 ---
 
 ## AI Usage
