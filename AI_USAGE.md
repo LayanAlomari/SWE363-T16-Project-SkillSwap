@@ -66,5 +66,6 @@
 |----|--------|--------------|---------|----------------|
 | C01 | Layan Alomari | Claude (Opus 5.5) | Reviewed the team's Phase 6 split and deployment plan: environment variables, CORS with CLIENT_URL, the Render free-plan sleep, using the same or a separate database, demo accounts, and the password-reset risk on a public site. | (guidance; no files changed directly) |
 | C02 | Layan Alomari | Claude (Opus 5.5) | Deployed the front end on Vercel: added vercel.json so refreshed pages don't return 404, set VITE_API_URL to the Render server, chose the free Hobby plan and the Vite preset, and checked the live site loads data from the back end. | vercel.json, Vercel project settings |
+| C03 | Fatimah Bahri | ChatGPT | Guidance on deploying the back end to Render and configuring production settings: deployed the server, added the required environment variables, allowed the deployment to connect to MongoDB Atlas, and verified the live /api/health endpoint and the deployment logs. | Render deployment settings, MongoDB Atlas network access, environment variables (no code files changed directly) |
 | — | Layan Althagafi | None | No AI usage. | — |
 | — | Razan Almubarak  | None | No AI usage. | — |
