@@ -13,6 +13,7 @@ const {
 const router = express.Router();
 
 // Reusable checks
+
 const emailCheck = body("email").trim().isEmail().withMessage("Please enter a valid email address.");
 const passwordCheck = body("password").isLength({ min: 6 }).withMessage("Password must be at least 6 characters.");
 const confirmCheck = body("confirmPassword")
@@ -20,6 +21,7 @@ const confirmCheck = body("confirmPassword")
   .withMessage("Passwords do not match.");
 
 // Public routes
+
 router.post(
   "/register",
   [body("name").trim().notEmpty().withMessage("Please enter your name."), emailCheck, passwordCheck, confirmCheck],
